@@ -257,6 +257,27 @@
 
       <hr class="rule" />
 
+      <!-- ============================================================
+           市场脉搏（实时招聘数据）
+           ============================================================ -->
+      <div class="py-10">
+        <MarketPulse :pulse="pulse" />
+      </div>
+
+      <hr class="rule-soft" />
+
+      <div class="py-10">
+        <MarketInsights :stats="jobStats" />
+      </div>
+
+      <hr class="rule-soft" />
+
+      <div class="py-10">
+        <JobListings :profession-id="parseInt(id, 10)" :page-size="8" />
+      </div>
+
+      <hr class="rule-soft" />
+
       <div class="pt-12 text-center">
         <NuxtLink to="/professions" class="btn btn--ink">
           返 回 职 业 名 录
@@ -287,7 +308,11 @@
 
 <script setup lang="ts">
 import LockNotice from '~/app/components/article/LockNotice.vue'
+import MarketPulse from '~/app/components/MarketPulse.vue'
+import MarketInsights from '~/app/components/job/MarketInsights.vue'
+import JobListings from '~/app/components/job/JobListings.vue'
 import { professionApi } from '~/app/lib/api'
+import { fetchMarketPulse, fetchJobsStats, type MarketPulse as MarketPulseData, type JobStatsResponse } from '~/app/lib/api/recruit'
 
 definePageMeta({ layout: 'default' })
 
@@ -296,6 +321,8 @@ const id = route.params.id as string
 
 const profession = ref<any>(null)
 const loading = ref(false)
+const pulse = ref<MarketPulseData | null>(null)
+const jobStats = ref<JobStatsResponse | null>(null)
 
 const fetchProfession = async () => {
   if (!id) return
@@ -303,6 +330,15 @@ const fetchProfession = async () => {
   try {
     const data: any = await professionApi.getById(id)
     profession.value = data?.data || data
+    const numId = parseInt(id, 10)
+    if (!isNaN(numId)) {
+      const [pulseRes, statsRes] = await Promise.all([
+        fetchMarketPulse(numId),
+        fetchJobsStats(numId),
+      ])
+      pulse.value = pulseRes
+      jobStats.value = statsRes
+    }
   } catch (err) {
     console.error('获取职业详情失败:', err)
   } finally {
