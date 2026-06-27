@@ -113,7 +113,10 @@
                 <div class="risk-bar__caption">{{ getRiskLevelName(p.risk_level) }}</div>
               </div>
             </div>
-            <span class="byline">№ {{ String(i + 1).padStart(2, '0') }}</span>
+            <div class="flex flex-col items-end gap-2">
+              <TrendIndicator :pulse="pulseMap[p.id] || null" />
+              <span class="byline">№ {{ String(i + 1).padStart(2, '0') }}</span>
+            </div>
           </div>
 
           <h3 class="headline headline--md group-hover:text-vermillion transition-colors text-balance">
@@ -227,6 +230,8 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'default' })
 
+import { fetchMarketPulseBatch, type MarketPulse } from '~/app/lib/api/recruit'
+
 const searchKeyword = ref('')
 const activeRiskLevel = ref('all')
 const currentPage = ref(1)
@@ -250,6 +255,7 @@ const methodSteps = [
 ]
 
 const professions = ref<any[]>([])
+const pulseMap = ref<Record<number, MarketPulse>>({})
 
 const fetchProfessions = async () => {
   loading.value = true
@@ -262,6 +268,7 @@ const fetchProfessions = async () => {
     professions.value = data?.professions || []
     totalCount.value = data?.total || 0
     totalPages.value = data?.total_pages || 0
+    pulseMap.value = await fetchMarketPulseBatch(professions.value.map((p: any) => p.id))
   } catch (err) {
     console.error('Failed to fetch professions:', err)
   } finally {
@@ -284,6 +291,8 @@ const { data: initial } = await useAsyncData('professions-initial', () => $fetch
 professions.value = initial.value?.list || []
 totalCount.value = initial.value?.total || 0
 totalPages.value = initial.value?.totalPages || 0
+
+pulseMap.value = await fetchMarketPulseBatch(professions.value.map((p: any) => p.id))
 
 const handleSearch = async () => {
   currentPage.value = 1

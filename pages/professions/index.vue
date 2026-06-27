@@ -113,15 +113,8 @@
                 <div class="risk-bar__caption">{{ getRiskLevelName(p.risk_level) }}</div>
               </div>
             </div>
-            <div class="flex items-center gap-2">
-              <span
-                v-if="p.is_locked"
-                class="seal-square seal-square--tilt-r text-[10px]"
-                :class="p.required_level >= 2 ? 'seal-square--cinnabar' : 'seal-square--ink'"
-                :title="p.required_level >= 2 ? '会员专享' : '登录后阅读'"
-              >
-                {{ p.required_level >= 2 ? '会' : '锁' }}
-              </span>
+            <div class="flex flex-col items-end gap-2">
+              <TrendIndicator :pulse="pulseMap[p.id] || null" />
               <span class="byline">№ {{ String(i + 1).padStart(2, '0') }}</span>
             </div>
           </div>
@@ -236,6 +229,8 @@
 
 <script setup lang="ts">
 import { professionApi } from '~/app/lib/api'
+import { fetchMarketPulseBatch, type MarketPulse } from '~/app/lib/api/recruit'
+import TrendIndicator from '~/app/components/TrendIndicator.vue'
 
 definePageMeta({ layout: 'default' })
 
@@ -262,6 +257,7 @@ const methodSteps = [
 ]
 
 const professions = ref<any[]>([])
+const pulseMap = ref<Record<number, MarketPulse>>({})
 
 const fetchProfessions = async () => {
   loading.value = true
@@ -278,6 +274,7 @@ const fetchProfessions = async () => {
     professions.value = data?.professions || []
     totalCount.value = data?.total || 0
     totalPages.value = data?.total_pages || 0
+    pulseMap.value = await fetchMarketPulseBatch(professions.value.map((p: any) => p.id))
   } catch (err) {
     console.error('Failed to fetch professions:', err)
   } finally {
@@ -301,6 +298,8 @@ const { data: initial } = await useAsyncData('professions-initial', () => profes
 professions.value = initial.value?.list || []
 totalCount.value = initial.value?.total || 0
 totalPages.value = initial.value?.totalPages || 0
+
+pulseMap.value = await fetchMarketPulseBatch(professions.value.map((p: any) => p.id))
 
 const handleSearch = async () => {
   currentPage.value = 1

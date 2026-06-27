@@ -185,7 +185,7 @@ function loadFromURL() {
 async function loadProfessions() {
   try {
     const res: any = await professionApi.getList({ page: 1, pageSize: 100 })
-    const list = res?.data?.list || res?.list || []
+    const list = res?.professions || res?.list || res?.data?.list || []
     professionOptions.value = list.map((p: any) => ({ id: p.id, name: p.name }))
   } catch (e) {
     console.error('load professions:', e)
