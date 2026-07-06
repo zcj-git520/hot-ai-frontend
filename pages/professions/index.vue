@@ -1,384 +1,320 @@
 <template>
-  <div class="broadsheet">
+  <div class="broadsheet pi-page">
 
     <!-- ============================================================
-         卷二首部
+         卷首
          ============================================================ -->
-    <section class="pt-10 md:pt-16 pb-10">
-      <div class="flex items-center gap-4 mb-6 anim-rise">
-        <span class="seal-square seal-square--tilt-l anim-seal">卷二</span>
-        <span class="kicker kicker--moss">职业风险 · CAREER INDEX</span>
+    <section class="pi-head">
+      <div class="pi-head__kicker anim-rise">
+        <span class="seal-square seal-square--tilt-l">卷二</span>
+        <span class="kicker kicker--indigo">CAREER INDEX · 职业卷宗</span>
       </div>
 
-      <h1 class="headline headline--xl anim-rise anim-rise-1 text-balance">
-        把抽象的「AI 威胁」<br />
-        换成可读的<em class="not-italic text-vermillion">数字</em>
+      <h1 class="headline headline--xl pi-head__title anim-rise anim-rise-1">
+        本期<br />
+        收录 <em class="pi-head__count">{{ items.length || '—' }}</em> 件
+        <span class="pi-head__sub">职业卷宗</span>
       </h1>
 
-      <p class="deck mt-7 max-w-[40rem] text-pretty anim-rise anim-rise-2">
-        本卷收录十二个职业在生成式 AI 浪潮下的真实工作流变化。
-        数字本身不是命运，
-        <span class="zhupi">它只告诉你该把学习预算花在哪里</span>。
+      <p class="deck pi-head__deck anim-rise anim-rise-2">
+        本卷逐件建立 <em class="zhupi">职业档案</em>：判定 AI 冲击等级，
+        标注关键时间窗口，附风险要点与转型建议。
+        <span class="quote-cn">每件卷宗皆可展开细阅</span>。
       </p>
     </section>
 
     <hr class="rule" />
 
     <!-- ============================================================
-         搜索 + 风险等级
+         检索 / 筛选
          ============================================================ -->
-    <section class="py-8">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
-        <div class="lg:col-span-7">
-          <label for="profession-search" class="label">检 索 · Search</label>
-          <div class="flex items-end gap-3">
-            <input
-              id="profession-search"
-              v-model="searchKeyword"
-              type="text"
-              class="field flex-1"
-              placeholder="如：设计师 / 程序员 / 运营 / 文案"
-              @keyup.enter="handleSearch"
-            />
-            <button
-              v-if="searchKeyword"
-              type="button"
-              @click="clearSearch"
-              class="btn btn--ghost btn--sm"
-            >
-              清 空
-            </button>
-            <button type="button" @click="handleSearch" class="btn btn--cinnabar btn--sm whitespace-nowrap">
-              检 索
-              <span class="arrow">→</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="lg:col-span-5">
-          <span class="label">风 险 等 级 · Risk Level</span>
-          <div class="flex flex-wrap gap-2">
-            <button
-              type="button"
-              :class="['px-3 py-1.5 text-[12.5px] font-serif border tracking-[0.06em] transition-colors',
-                       activeRiskLevel === 'all' ? 'bg-ink text-paper-soft border-ink' : 'border-ink text-ink hover:bg-ink hover:text-paper-soft']"
-              @click="handleRiskLevelChange('all')"
-            >
-              全 部
-            </button>
-            <button
-              v-for="level in riskLevels"
-              :key="level.id"
-              type="button"
-              :class="['px-3 py-1.5 text-[12.5px] font-serif border tracking-[0.06em] transition-colors flex items-center gap-1.5',
-                       activeRiskLevel === level.level ? 'bg-ink text-paper-soft border-ink' : 'border-ink text-ink hover:bg-ink hover:text-paper-soft']"
-              @click="handleRiskLevelChange(level.level)"
-            >
-              <span class="w-2 h-2 inline-block" :style="{ background: level.dot }"></span>
-              {{ level.name }}
-            </button>
-          </div>
-        </div>
-      </div>
+    <section class="pi-filter anim-rise anim-rise-2">
+      <FilterBar
+        v-model:keyword="filterKeyword"
+        v-model:riskLevel="filterRisk"
+        v-model:timelineWindow="filterWindow"
+      />
     </section>
 
     <hr class="rule-soft" />
 
     <!-- ============================================================
-         职业列表（卷二·风险柱卡片）
+         错误 / 加载 / 空态
          ============================================================ -->
-    <section class="py-10">
-      <div v-if="loading" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-12">
-        <div v-for="i in 6" :key="i" class="border-t border-ink pt-7">
-          <div class="h-3 w-16 bg-paper-deep mb-4"></div>
-          <div class="h-6 w-3/4 bg-paper-deep mb-4"></div>
-          <div class="h-3 w-full bg-paper-deep mb-2"></div>
-          <div class="h-3 w-2/3 bg-paper-deep"></div>
-        </div>
-      </div>
+    <section v-if="error" class="pi-state pi-state--error">
+      <span class="seal-square seal-square--tilt-l">故</span>
+      <p class="mt-5 font-serif italic">数据加载失败。</p>
+      <button type="button" class="btn btn--ink btn--sm" @click="load">点此重试</button>
+    </section>
 
-      <div v-else-if="professions && professions.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-12">
-        <NuxtLink
-          v-for="(p, i) in professions"
-          :key="p.id"
-          :to="`/professions/${p.id}`"
-          class="block group no-underline-on-hover border-t-2 border-ink pt-7 anim-rise"
-          :class="`anim-rise-${(i % 5) + 1}`"
-        >
-          <div class="flex items-end justify-between mb-5">
-            <div class="flex items-end gap-4">
-              <div class="risk-bar__col" :style="`height: ${getBarHeight(p.risk_score)}; background: ${getRiskColor(p.risk_score)}; border-color: ${getRiskColor(p.risk_score)};`"></div>
-              <div>
-                <div class="risk-bar__readout" :style="`color: ${getRiskColor(p.risk_score)};`">{{ p.risk_score }}</div>
-                <div class="risk-bar__caption">{{ getRiskLevelName(p.risk_level) }}</div>
-              </div>
-            </div>
-            <div class="flex flex-col items-end gap-2">
-              <TrendIndicator :pulse="pulseMap[p.id] || null" />
-              <span class="byline">№ {{ String(i + 1).padStart(2, '0') }}</span>
-            </div>
-          </div>
+    <section v-else-if="loading" class="pi-state">
+      <span class="seal-square seal-square--tilt-l">载</span>
+      <p class="mt-5 font-serif italic">卷宗调阅中…</p>
+    </section>
 
-          <h3 class="headline headline--md group-hover:text-vermillion transition-colors text-balance">
-            {{ p.name }}
-          </h3>
+    <!-- ============================================================
+         本期速览 — featured 2x2
+         ============================================================ -->
+    <section v-else-if="items.length > 0" class="pi-section">
+      <header class="pi-section__head">
+        <span class="pi-section__rule"></span>
+        <h2 class="pi-section__title">
+          <span class="kicker">本 期 速 览</span>
+          <span class="pi-section__count">{{ featuredItems.length }} 件</span>
+        </h2>
+        <span class="pi-section__byline">卷二 · 头版</span>
+      </header>
 
-          <p class="font-serif text-[14.5px] text-ink-soft leading-[1.9] mt-3 text-pretty line-clamp-2">
-            {{ p.description || `${p.name} 当前的 AI 自动化率约 ${p.automation_rate || '—'}%，市场呈现 ${getRiskTrend(p.risk_level)} 趋势。` }}
-          </p>
-
-          <div class="mt-5 pt-4 border-t border-rule-faint flex items-center justify-between text-[11px] font-mono tracking-[0.18em] uppercase text-ink-mute">
-            <span>自 动 化 率 · {{ p.automation_rate || '—' }}%</span>
-            <span class="text-ink flex items-center gap-1 group-hover:gap-2 transition-all">
-              阅 详 情 <span class="arrow">→</span>
-            </span>
-          </div>
-        </NuxtLink>
-      </div>
-
-      <div v-else class="py-20 text-center">
-        <span class="seal-square seal-square--tilt-l">无</span>
-        <p class="mt-5 font-serif italic text-ink-mute">本类暂无职业记录。</p>
-      </div>
-
-      <!-- 分页 -->
-      <div v-if="totalPages > 1" class="mt-12 pt-8 border-t border-rule-soft flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <p class="text-[11px] font-mono tracking-[0.18em] uppercase text-ink-mute">
-          第 <span class="text-ink">{{ currentPage }}</span> / {{ totalPages }} 页 · 共 <span class="text-ink">{{ totalCount }}</span> 个
-        </p>
-        <nav class="flex items-center gap-2 flex-wrap">
-          <button
-            type="button"
-            @click="goToPage(currentPage - 1)"
-            :disabled="currentPage === 1"
-            class="btn btn--ghost btn--sm disabled:opacity-30"
-          >
-            ← 上一页
-          </button>
-          <template v-for="page in displayPages" :key="page">
-            <span v-if="page === '...'" class="px-2 text-ink-faint font-mono">…</span>
-            <button
-              v-else
-              type="button"
-              @click="goToPage(page as number)"
-              :class="['min-w-[2.5rem] h-9 px-2 text-[13px] font-mono border tracking-wider transition-colors',
-                       currentPage === page
-                         ? 'bg-ink text-paper-soft border-ink'
-                         : 'border-ink text-ink hover:bg-ink hover:text-paper-soft']"
-            >
-              {{ page }}
-            </button>
-          </template>
-          <button
-            type="button"
-            @click="goToPage(currentPage + 1)"
-            :disabled="currentPage === totalPages"
-            class="btn btn--ghost btn--sm disabled:opacity-30"
-          >
-            下一页 →
-          </button>
-        </nav>
+      <div v-if="featuredItems.length > 0" class="pi-grid pi-grid--featured">
+        <OverviewCard
+          v-for="(item, idx) in featuredItems"
+          :key="`top-${item.id}`"
+          :item="item"
+          :index="idx"
+          variant="featured"
+          class="anim-rise"
+          :class="`anim-rise-${(idx % 4) + 1}`"
+        />
       </div>
     </section>
 
     <!-- ============================================================
-         方法论提示
+         其余职业 — compact 3-col
          ============================================================ -->
-    <section class="py-12 border-t border-rule">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        <div class="lg:col-span-4">
-          <div class="kicker kicker--ink mb-3">方法论 · METHOD</div>
-          <h2 class="headline headline--md text-balance">
-            一个「零到一百」的指数，<br />是怎么算出来的
-          </h2>
-        </div>
-        <div class="lg:col-span-8">
-          <ol class="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-7">
-            <li v-for="(step, i) in methodSteps" :key="i" class="flex gap-4">
-              <span class="font-serif font-black text-vermillion text-[1.6rem] leading-none w-9 shrink-0 tracking-[0.04em]">
-                {{ ['壹','贰','叁','肆'][i] }}
-              </span>
-              <div>
-                <div class="font-serif font-bold text-[15.5px] leading-tight tracking-[0.06em]">{{ step.title }}</div>
-                <p class="font-serif text-[13.5px] text-ink-soft leading-[1.9] mt-2 text-pretty">{{ step.body }}</p>
-              </div>
-            </li>
-          </ol>
-        </div>
+    <section v-if="items.length > 0 && restItems.length > 0" class="pi-section">
+      <header class="pi-section__head">
+        <span class="pi-section__rule"></span>
+        <h2 class="pi-section__title">
+          <span class="kicker kicker--mute">其 余 职 业</span>
+          <span class="pi-section__count">{{ restItems.length }} 件</span>
+        </h2>
+        <span class="pi-section__byline">卷二 · 续页</span>
+      </header>
+
+      <div class="pi-grid pi-grid--compact">
+        <OverviewCard
+          v-for="(item, idx) in restItems"
+          :key="`all-${item.id}`"
+          :item="item"
+          :index="idx + featuredItems.length"
+          variant="compact"
+        />
       </div>
     </section>
 
-      <!-- 返回 -->
-      <div class="mt-12 pt-8 border-t border-rule-soft flex flex-col sm:flex-row items-center justify-center gap-4">
-        <NuxtLink to="/" class="btn btn--ink">
-          返 回 头 版
-          <span class="arrow">→</span>
-        </NuxtLink>
-        <button
-          type="button"
-          @click="scrollToTop"
-          class="btn btn--ghost"
-        >
-          返 回 顶 部
-          <span class="arrow">↑</span>
-        </button>
-      </div>
+    <!-- ============================================================
+         空态
+         ============================================================ -->
+    <section v-else-if="!loading && !error && items.length > 0" class="pi-state">
+      <span class="seal-square seal-square--tilt-l">空</span>
+      <p class="mt-5 font-serif italic">本条件下尚无匹配的卷宗。</p>
+    </section>
+
+    <section v-else-if="!loading && !error" class="pi-state">
+      <span class="seal-square seal-square--tilt-l">空</span>
+      <p class="mt-5 font-serif italic">本期暂无职业卷宗，请稍后再来。</p>
+    </section>
+
+    <!-- ============================================================
+         底部 — 进入全部职业
+         ============================================================ -->
+    <hr class="rule" />
+    <section class="pi-foot">
+      <NuxtLink to="/professions/all" class="btn btn--ink btn--lg">
+        进 入「全 部 职 业」
+        <span class="arrow">→</span>
+      </NuxtLink>
+      <p class="pi-foot__hint font-serif">
+        分页浏览 · 风险筛选 · 完整档案
+      </p>
+    </section>
 
   </div>
 </template>
 
 <script setup lang="ts">
-import { professionApi } from '~/app/lib/api'
-import { fetchMarketPulseBatch, type MarketPulse } from '~/app/lib/api/recruit'
-import TrendIndicator from '~/app/components/TrendIndicator.vue'
+import { ref, computed, onMounted } from 'vue'
+import { professionApi } from '~/lib/api'
+import type { ProfessionFeaturedView } from '~/types/api'
+import OverviewCard from '~/components/profession/OverviewCard.vue'
+import FilterBar from '~/components/profession/FilterBar.vue'
 
-definePageMeta({ layout: 'default' })
+definePageMeta({ layout: 'default', title: 'AI 影响速览 · 职业' })
 
-const searchKeyword = ref('')
-const activeRiskLevel = ref('all')
-const currentPage = ref(1)
-const pageSize = ref(12)
-const totalCount = ref(0)
-const totalPages = ref(0)
-const loading = ref(false)
+const items = ref<ProfessionFeaturedView[]>([])
+const loading = ref(true)
+const error = ref<string | null>(null)
+const filterKeyword = ref('')
+const filterRisk = ref<string>('all')
+const filterWindow = ref<string>('all')
 
-const riskLevels = [
-  { id: 'extreme', level: 'extreme', name: '极 高', dot: '#B5202A' },
-  { id: 'high',    level: 'high',    name: '高',   dot: '#A87326' },
-  { id: 'medium',  level: 'medium',  name: '中',   dot: '#1F3147' },
-  { id: 'low',     level: 'low',     name: '低',   dot: '#3F5D3A' },
-]
-
-const methodSteps = [
-  { title: '拆 任 务',  body: '把每个职业拆成三十到六十个可执行子任务，标注每个任务的自动化潜力。' },
-  { title: '看 市 场',  body: '结合招聘数据、薪资曲线与岗位增长趋势，估算市场对该职业的需求弹性。' },
-  { title: '问 从 业 者', body: '对四百一十二位从业者做访谈，校准「模型实际能用上」与「看上去能用上」的差距。' },
-  { title: '给 一 个 数 字', body: '把以上三个维度合成零到一百的指数。它是一张「该把学习预算花在哪里」的地图。' },
-]
-
-const professions = ref<any[]>([])
-const pulseMap = ref<Record<number, MarketPulse>>({})
-
-const fetchProfessions = async () => {
+async function load() {
   loading.value = true
+  error.value = null
   try {
-    const params: any = { page: currentPage.value, page_size: pageSize.value }
-    if (activeRiskLevel.value !== 'all') params.risk_level = activeRiskLevel.value
-    if (searchKeyword.value) params.keyword = searchKeyword.value
-    const res: any = await professionApi.getList({
-      page: params.page,
-      pageSize: params.page_size,
-      riskLevel: params.risk_level
-    })
-    const data = res?.data || res
-    professions.value = data?.professions || []
-    totalCount.value = data?.total || 0
-    totalPages.value = data?.total_pages || 0
-    pulseMap.value = await fetchMarketPulseBatch(professions.value.map((p: any) => p.id))
-  } catch (err) {
-    console.error('Failed to fetch professions:', err)
+    const data: any = await professionApi.getFeatured()
+    items.value = (data?.data || data || []) as ProfessionFeaturedView[]
+  } catch (e: any) {
+    error.value = e?.message || '加载失败'
   } finally {
     loading.value = false
   }
 }
+onMounted(load)
 
-const { data: initial } = await useAsyncData('professions-initial', () => professionApi.getList({
-  page: 1,
-  pageSize: 12,
-}), {
-  transform: (res: any) => {
-    const data = res?.data || res
-    return {
-      list: data?.professions || [],
-      total: data?.total || 0,
-      totalPages: data?.total_pages || 0,
-    }
-  },
-})
-professions.value = initial.value?.list || []
-totalCount.value = initial.value?.total || 0
-totalPages.value = initial.value?.totalPages || 0
-
-pulseMap.value = await fetchMarketPulseBatch(professions.value.map((p: any) => p.id))
-
-const handleSearch = async () => {
-  currentPage.value = 1
-  await fetchProfessions()
-}
-const clearSearch = async () => {
-  searchKeyword.value = ''
-  currentPage.value = 1
-  await fetchProfessions()
-}
-const handleRiskLevelChange = async (level: string) => {
-  activeRiskLevel.value = level
-  currentPage.value = 1
-  await fetchProfessions()
-}
-const goToPage = async (page: number) => {
-  if (page < 1 || page > totalPages.value || page === currentPage.value) return
-  currentPage.value = page
-  await fetchProfessions()
-  if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' })
-}
-
-const scrollToTop = () => {
-  if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' })
-}
-
-const displayPages = computed(() => {
-  const pages: (number | string)[] = []
-  const total = totalPages.value
-  const current = currentPage.value
-  if (total <= 7) {
-    for (let i = 1; i <= total; i++) pages.push(i)
-  } else if (current <= 4) {
-    for (let i = 1; i <= 5; i++) pages.push(i)
-    pages.push('...')
-    pages.push(total)
-  } else if (current >= total - 3) {
-    pages.push(1)
-    pages.push('...')
-    for (let i = total - 4; i <= total; i++) pages.push(i)
-  } else {
-    pages.push(1)
-    pages.push('...')
-    for (let i = current - 1; i <= current + 1; i++) pages.push(i)
-    pages.push('...')
-    pages.push(total)
+const filtered = computed(() => {
+  let list = items.value
+  if (filterRisk.value !== 'all') {
+    list = list.filter(p => p.risk_level === filterRisk.value)
   }
-  return pages
+  if (filterKeyword.value.trim()) {
+    const kw = filterKeyword.value.trim().toLowerCase()
+    list = list.filter(p =>
+      p.name.toLowerCase().includes(kw) ||
+      (p.impact_summary || '').toLowerCase().includes(kw)
+    )
+  }
+  if (filterWindow.value !== 'all') {
+    list = list.filter(p => {
+      const t = p.impact_timeline || {}
+      return !!t[filterWindow.value]
+    })
+  }
+  return list
 })
 
-const getRiskLevelName = (level: string) => {
-  const map: Record<string, string> = { extreme: '极 高 风 险', high: '高 风 险', medium: '中 等 风 险', low: '低 风 险' }
-  return map[level] || level
-}
-
-const getRiskColor = (score: number) => {
-  if (score >= 80) return '#B5202A'
-  if (score >= 60) return '#A87326'
-  if (score >= 40) return '#1F3147'
-  return '#3F5D3A'
-}
-
-const getBarHeight = (score: number) => {
-  // score 0-100 → 1.2rem to 8rem
-  const ratio = Math.max(0, Math.min(100, score)) / 100
-  return (1.2 + ratio * 6.8).toFixed(2) + 'rem'
-}
-
-const getRiskTrend = (level: string) => {
-  const map: Record<string, string> = { extreme: '替代加速', high: '显著上升', medium: '缓慢变化', low: '相对稳定' }
-  return map[level] || '波动'
-}
+// 顶部速览取过滤后前 4 张；其余职业排除掉速览里出现过的 id，避免重复
+const FEATURED_LIMIT = 4
+const featuredItems = computed(() => filtered.value.slice(0, FEATURED_LIMIT))
+const restItems = computed(() => filtered.value.slice(FEATURED_LIMIT))
 </script>
 
 <style scoped>
-.line-clamp-2 {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+.pi-page {
+  font-family: 'Noto Serif SC', 'Source Serif 4', STSong, SimSun, serif;
+  color: var(--ink);
+}
+
+/* ===== 卷首 ===== */
+.pi-head {
+  padding-block: clamp(3rem, 5vw, 5rem);
+}
+.pi-head__kicker {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin-bottom: 1.75rem;
+}
+.pi-head__title {
+  margin: 0;
+  font-family: 'Noto Serif SC', serif;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.pi-head__count {
+  font-style: normal;
+  color: var(--vermillion);
+  font-weight: 900;
+  font-size: 1.2em;
+  padding: 0 0.1em;
+}
+.pi-head__sub {
+  display: block;
+  font-size: 0.42em;
+  letter-spacing: 0.32em;
+  font-weight: 600;
+  color: var(--ink-mute);
+  margin-top: 0.7em;
+  text-transform: uppercase;
+  font-family: 'IBM Plex Mono', monospace;
+}
+.pi-head__deck {
+  margin: 1.75rem 0 0;
+  max-width: 44rem;
+}
+
+/* ===== 筛选 ===== */
+.pi-filter {
+  padding-block: 1.75rem;
+}
+
+/* ===== 区块 ===== */
+.pi-section { padding-block: clamp(2.25rem, 3.5vw, 3rem); }
+.pi-section__head {
+  display: flex;
+  align-items: baseline;
+  gap: 1.25rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--ink);
+}
+.pi-section__rule {
+  flex: 1;
+  height: 1px;
+  background: var(--rule-soft);
+  order: 2;
+}
+.pi-section__title {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  margin: 0;
+  font-family: 'Noto Serif SC', serif;
+}
+.pi-section__count {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  color: var(--ink-mute);
+  text-transform: uppercase;
+}
+.pi-section__byline {
+  margin-left: auto;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  color: var(--ink-mute);
+  text-transform: uppercase;
+  order: 3;
+}
+
+/* ===== 网格 ===== */
+.pi-grid { display: grid; gap: 1.5rem; }
+.pi-grid--featured {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.pi-grid--compact {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 960px) {
+  .pi-grid--featured { grid-template-columns: 1fr; }
+  .pi-grid--compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .pi-grid--compact { grid-template-columns: 1fr; }
+}
+
+/* ===== 空 / 错 ===== */
+.pi-state {
+  padding-block: clamp(3rem, 6vw, 5rem);
+  text-align: center;
+  font-family: 'Noto Serif SC', serif;
+  color: var(--ink-mute);
+}
+.pi-state--error button { margin-top: 1.25rem; }
+
+/* ===== 底栏 ===== */
+.pi-foot {
+  padding-block: clamp(3rem, 5vw, 4rem) clamp(3rem, 5vw, 5rem);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+}
+.pi-foot__hint {
+  font-size: 12.5px;
+  color: var(--ink-mute);
+  letter-spacing: 0.08em;
 }
 </style>

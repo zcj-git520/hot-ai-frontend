@@ -161,3 +161,18 @@ export interface SaveProgressRequest {
   time_spent?: number
   notes?: string
 }
+
+// 职业速览卡片视图（精简字段）
+export interface ProfessionFeaturedView {
+  id: number
+  name: string
+  category_id?: number
+  risk_level: 'extreme' | 'high' | 'medium' | 'low'
+  risk_score: number
+  access_level: number
+  is_locked: boolean
+  required_level?: number
+  required_level_name?: string
+  impact_summary: string
+  impact_timeline: Record<string, string>
+}

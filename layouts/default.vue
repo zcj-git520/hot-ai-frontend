@@ -93,7 +93,7 @@
         <div class="flex items-center gap-3 py-2.5 text-[11px] tracking-[0.18em] uppercase font-mono text-ink-mute">
           <span class="seal-round" style="width:1.7rem; height:1.7rem; font-size:9px;">本期</span>
           <span class="flex-1 overflow-hidden whitespace-nowrap">
-            <span v-for="(t, i) in tickerItems" :key="i" class="inline-block px-6">
+            <span v-for="(t, i) in tickerItems" :key="i" class="inline-block px-6 whitespace-nowrap">
               <span class="text-vermillion">●</span> {{ t }}
             </span>
           </span>
@@ -189,6 +189,23 @@ onMounted(() => {
   restoreAuth()
 })
 
+// 全刊累计资讯数 — 跟 /articles 页面 header 同源，避免对不上
+const { data: articleStats } = await useAsyncData(
+  'layout-article-total',
+  () => $fetch('/api/articles', { query: { page: 1, page_size: 1 } }),
+  {
+    transform: (res: any) => {
+      const data = res?.data || res
+      return { total: data?.total || 0 }
+    },
+  },
+)
+const articleTotal = computed(() => articleStats.value?.total ?? 0)
+const articleTotalDisplay = computed(() => {
+  const n = articleTotal.value
+  return n >= 10000 ? `${(n / 10000).toFixed(1)} 万` : String(n)
+})
+
 const userInitial = computed(() => {
   const name = user.value?.nickname || user.value?.email || '?'
   return name.charAt(0).toUpperCase()
@@ -234,15 +251,15 @@ const juanItems = [
   { juan: '卷四', name: '工具',   path: '/tools' },
 ]
 
-const tickerItems = [
-  '本年累计追踪 AI 资讯 4,217 条',
+const tickerItems = computed(() => [
+  `本年累计追踪 AI 资讯 ${articleTotalDisplay.value} 条`,
   '职业风险指数基准日 · 2026.06.17',
   '本周新增 12 个学习路径章节',
   '「客服」职业风险 92 · 历史高位',
   '「设计师」职业风险 78 · 持续上升',
   '订阅周报 · 每周一 09:00 送达',
   '数据更新于 17:00 GMT+8',
-]
+])
 
 const isActiveRoute = (path: string) => {
   return route.value.path === path || route.value.path.startsWith(path + '/')

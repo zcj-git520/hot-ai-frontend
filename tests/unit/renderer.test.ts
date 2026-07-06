@@ -76,6 +76,18 @@ describe('renderArticleHtml - Markdown 元素', () => {
   })
 })
 
+describe('renderArticleHtml - HTML 内嵌在段落文字中（回归测试）', () => {
+  it('段落文字中内嵌的 <a> 标签应渲染为可点击链接（不能被转义为字面量）', () => {
+    // 真实生产数据：内容开头是中文，<a> 标签混在段落中间
+    const content = '二百五十年独立宣言签署后，<a href="https://www.youtube.com/watch?v=Q3RjZY-rSsc" rel="noopener noreferrer" referrerpolicy="no-referrer" target="_blank">一则新的谷歌广告</a>：如果开国元勋们能使用谷歌Workspace会怎样？'
+    const html = renderArticleHtml(content)
+    // 不能出现字面量 &lt;a href= （说明被错误转义了）
+    expect(html).not.toContain('&lt;a href=')
+    // 应该出现真实的 a 标签，href 指向原 URL
+    expect(html).toMatch(/<a\s+href="https:\/\/www\.youtube\.com[^"]*"[^>]*>一则新的谷歌广告<\/a>/)
+  })
+})
+
 describe('renderArticleHtml - XSS 防护', () => {
   it('注入 <script> 被过滤（被转义为文本）', () => {
     const html = renderArticleHtml('<script>alert(1)</script>')

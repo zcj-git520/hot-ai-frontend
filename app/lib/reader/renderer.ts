@@ -2,7 +2,9 @@ import MarkdownIt from 'markdown-it'
 import DOMPurify from 'isomorphic-dompurify'
 
 const md = new MarkdownIt({
-  html: false,
+  // 允许源里的内联 HTML 通过（否则正文里手写/抓取来的 <a> 会被转义成 &lt;a&gt;），
+  // 危险标签由后面的 DOMPurify 按 ALLOWED_TAGS 白名单兜底。
+  html: true,
   linkify: true,
   typographer: true,
   breaks: true,

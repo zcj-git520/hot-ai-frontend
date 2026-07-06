@@ -155,6 +155,9 @@ export const professionApi = {
   getById(id: string) {
     return apiClient.get(`/api/professions/${id}`)
   },
+  getFeatured() {
+    return apiClient.get('/api/professions/featured')
+  },
   search(query: string) {
     return apiClient.get('/api/professions/search', { params: { q: query } })
   },
