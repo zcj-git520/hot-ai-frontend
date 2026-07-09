@@ -73,6 +73,24 @@
 
       <hr class="rule" />
 
+      <!-- 卷宗数据 —— 编辑部计数（阅览 / 开课 / 结业 / 收藏） -->
+      <section v-if="hasMgmt" class="py-10">
+        <div class="flex items-baseline justify-between mb-6 flex-wrap gap-2">
+          <div class="kicker kicker--ochre">卷 宗 数 据 · BY THE NUMBERS</div>
+          <span v-if="completionRate !== null" class="byline">
+            结 业 率 <span class="text-vermillion font-black">{{ completionRate }}%</span>
+          </span>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-8">
+          <KpiStat en="Reads" label="累 计 阅 览" :value="mgmt?.view_count" />
+          <KpiStat en="Enrolled" label="开 课 人 次" :value="mgmt?.start_count" />
+          <KpiStat en="Completed" label="结 业 人 次" :value="mgmt?.complete_count" accent="var(--moss, #3F5D3A)" />
+          <KpiStat en="Bookmarks" label="收 藏 次 数" :value="mgmt?.favorite_count" accent="var(--vermillion, #B5202A)" />
+        </div>
+      </section>
+
+      <hr v-if="hasMgmt" class="rule-soft" />
+
       <!-- 学习目标 -->
       <section v-if="parsedLearningGoals.length" class="py-10">
         <div class="kicker kicker--ochre mb-5">学 习 目 标</div>
@@ -126,9 +144,7 @@
             </div>
             <div class="col-span-4 md:col-span-3 flex items-center justify-end gap-3 text-[11px] font-mono tracking-[0.16em] uppercase text-ink-mute">
               <span class="hidden sm:inline">{{ chapter.estimated_hours || '—' }} 时</span>
-              <span class="px-2 py-1 border border-rule-soft text-ink-soft text-[10.5px]">
-                {{ getContentTypeName(chapter.content_type) }}
-              </span>
+              <ContentTypeBadge :type="chapter.content_type" size="sm" />
               <span
                 v-if="chapter.is_locked"
                 class="seal-square text-[9px] w-7 h-7"
@@ -175,6 +191,8 @@
 
 <script setup lang="ts">
 import { learningPathApi } from '~/app/lib/api'
+import ContentTypeBadge from '~/app/components/course/ContentTypeBadge.vue'
+import KpiStat from '~/app/components/course/KpiStat.vue'
 
 definePageMeta({ layout: 'default' })
 
@@ -213,16 +231,6 @@ const getLevelName = (d: string) => {
   return map[d] || '未 知'
 }
 
-const getContentTypeName = (type: string) => {
-  const map: Record<string, string> = {
-    article: '文 章',
-    video: '视 频',
-    practice: '实 践',
-    external: '外 部 链 接',
-  }
-  return map[type] || type
-}
-
 const parsedLearningGoals = computed(() => {
   const goals = learningPath.value?.learning_goals
   if (!goals) return []
@@ -245,6 +253,20 @@ const parsedTargetAudience = computed(() => {
   } catch {
     return []
   }
+})
+
+// 卷宗数据 —— 来自后端 management_data（阅览 / 开课 / 结业 / 收藏）
+const mgmt = computed(() => learningPath.value?.management_data || null)
+const hasMgmt = computed(() => {
+  const m = mgmt.value
+  if (!m) return false
+  return (m.view_count || 0) + (m.start_count || 0) + (m.complete_count || 0) + (m.favorite_count || 0) > 0
+})
+// 结业率：完成 / 开课，只有分母有效时才显示
+const completionRate = computed(() => {
+  const m = mgmt.value
+  if (!m || !m.start_count) return null
+  return Math.round((m.complete_count / m.start_count) * 100)
 })
 
 onMounted(() => {

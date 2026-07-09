@@ -49,7 +49,7 @@
       <header class="anim-rise mb-10">
         <div class="flex items-center gap-3 mb-5 flex-wrap">
           <span class="seal-square seal-square--tilt-l">第 {{ chapter.order_index }} 章</span>
-          <span class="kicker kicker--indigo">{{ getContentTypeName(chapter.content_type) }}</span>
+          <ContentTypeBadge :type="chapter.content_type" />
           <span v-if="chapter.is_free" class="px-2 py-0.5 text-[10.5px] font-mono tracking-[0.18em] uppercase border border-ochre text-ochre">免 费</span>
           <span
             v-if="chapter.is_locked"
@@ -61,6 +61,8 @@
           </span>
           <span class="ml-auto byline">≈ {{ chapter.estimated_hours || '—' }} 小 时</span>
         </div>
+
+        <div v-if="subCourseLabel" class="kicker kicker--moss mb-3">来 自 · {{ subCourseLabel }}</div>
 
         <h1 class="headline headline--xl text-balance">{{ chapter.title }}</h1>
         <p v-if="chapter.description" class="deck mt-6 max-w-[40rem] text-pretty">{{ chapter.description }}</p>
@@ -87,9 +89,9 @@
           <div>
             <div class="kicker kicker--ink mb-3">本 章 信 息</div>
             <dl class="space-y-3 text-[13px] font-serif">
-              <div class="flex justify-between gap-3">
+              <div class="flex justify-between items-center gap-3">
                 <dt class="text-ink-mute">类 型</dt>
-                <dd class="text-ink font-bold">{{ getContentTypeName(chapter.content_type) }}</dd>
+                <dd><ContentTypeBadge :type="chapter.content_type" size="sm" /></dd>
               </div>
               <div class="flex justify-between gap-3">
                 <dt class="text-ink-mute">时 长</dt>
@@ -187,6 +189,7 @@
 <script setup lang="ts">
 import { marked } from 'marked'
 import LockNotice from '~/app/components/article/LockNotice.vue'
+import ContentTypeBadge from '~/app/components/course/ContentTypeBadge.vue'
 import { learningPathApi } from '~/app/lib/api'
 
 definePageMeta({ layout: 'default' })
@@ -238,7 +241,23 @@ const nextChapter = computed(() => {
 const renderedContent = computed(() => {
   if (!chapter.value?.content) return ''
   try {
-    return marked(chapter.value.content)
+    let src = chapter.value.content
+    const title = (chapter.value.title || '').trim()
+    if (title) {
+      const lines = src.split('\n')
+      // 跳过开头空行，找第一个非空行
+      let i = 0
+      while (i < lines.length && lines[i].trim() === '') i++
+      if (i < lines.length) {
+        const first = lines[i].trim()
+        const stripped = first.replace(/^#+\s*/, '').trim()
+        if (stripped === title) {
+          lines.splice(i, 1)
+          src = lines.join('\n').replace(/^\n+/, '')
+        }
+      }
+    }
+    return marked(src)
   } catch (e) {
     console.error('Markdown 解析失败:', e)
     return chapter.value.content
@@ -249,23 +268,26 @@ const externalLinks = computed(() => {
   const links = chapter.value?.external_links
   if (!links) return []
   try {
-    if (typeof links === 'string') return JSON.parse(links)
-    if (Array.isArray(links)) return links
+    if (typeof links === 'string') {
+      const parsed = JSON.parse(links)
+      return Array.isArray(parsed) ? parsed.filter(Boolean) : []
+    }
+    if (Array.isArray(links)) return links.filter(Boolean)
     return []
   } catch {
     return []
   }
 })
 
-const getContentTypeName = (type: string) => {
-  const map: Record<string, string> = {
-    article: '文 章',
-    video: '视 频',
-    practice: '实 践',
-    external: '外 部 链 接',
-  }
-  return map[type] || type
-}
+const subCourseLabel = computed(() => {
+  const slug = chapter.value?.slug
+  if (!slug) return null
+  const docs = slug.match(/^(docs-C\d+)/)
+  if (docs) return docs[1]
+  const cn = slug.match(/^content-(必修[一二三四五]|选修)/)
+  if (cn) return cn[1]
+  return null
+})
 
 onMounted(() => {
   fetchData()
@@ -278,6 +300,18 @@ onMounted(() => {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+/* 首段落首字下沉 —— 报刊卷首。仅当正文以段落开头时生效（以标题开头则自然不触发） */
+.article-content :deep(> p:first-child)::first-letter {
+  float: left;
+  font-family: 'Noto Serif SC', serif;
+  font-weight: 900;
+  font-size: 3.4rem;
+  line-height: 0.82;
+  padding: 0.1rem 0.7rem 0 0;
+  margin-top: 0.15rem;
+  color: var(--vermillion);
 }
 
 /* Markdown 正文 — 东方刊样式 */

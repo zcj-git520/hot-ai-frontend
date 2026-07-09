@@ -119,6 +119,11 @@
             </div>
             <div class="flex items-center gap-2">
               <span
+                v-if="path.is_featured"
+                class="seal-square seal-square--cinnabar seal-square--tilt-l text-[10px]"
+                title="编辑推荐"
+              >荐</span>
+              <span
                 v-if="path.is_locked"
                 class="seal-square seal-square--tilt-r text-[10px]"
                 :class="path.required_level >= 2 ? 'seal-square--cinnabar' : 'seal-square--ink'"
@@ -145,6 +150,10 @@
               <span>≈ {{ path.estimated_days || '—' }} 日</span>
               <span class="text-vermillion">·</span>
               <span>{{ path.chapter_count || 0 }} 章</span>
+              <template v-if="path.student_count">
+                <span class="text-vermillion">·</span>
+                <span>{{ formatCount(path.student_count) }} 人 在 学</span>
+              </template>
             </span>
             <span class="text-ink flex items-center gap-1 group-hover:gap-2 transition-all">
               阅 详 情 <span class="arrow">→</span>
@@ -228,6 +237,13 @@ const totalPages = computed(() => Math.ceil(total.value / 12))
 const getLevelName = (d: string) => {
   const map: Record<string, string> = { beginner: '入 门', intermediate: '进 阶', advanced: '高 级' }
   return map[d] || '未 知'
+}
+
+const formatCount = (count: number) => {
+  if (!count) return '0'
+  if (count >= 10000) return (count / 10000).toFixed(1).replace(/\.0$/, '') + ' 万'
+  if (count >= 1000) return (count / 1000).toFixed(1).replace(/\.0$/, '') + ' 千'
+  return String(count)
 }
 
 const difficultyTilt = (d: string) => {
