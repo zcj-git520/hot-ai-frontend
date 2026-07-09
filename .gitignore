@@ -32,4 +32,5 @@ temp/
 # 运行时 / 临时产物 (不进版本库)
 .playwright-mcp/
 .tmp-screenshots/
+__screenshots__/
 logs/nginx.pid
