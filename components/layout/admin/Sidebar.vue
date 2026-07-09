@@ -1,300 +1,176 @@
+<script setup lang="ts">
+import { useRouter } from 'vue-router'
+import { useAuth } from '~/composables/useAuth'
+
+const props = defineProps<{
+  activeKey: string
+  pendingTools?: number
+  pendingArticles?: number
+}>()
+
+const router = useRouter()
+const route = useRoute()
+const { logout } = useAuth()
+
+const navItems = [
+  { key: 'dashboard',     label: '总 览', seal: '览', path: '/admin/dashboard' },
+  { key: 'courses',       label: '课 程', seal: '课', path: '/admin/courses' },
+  { key: 'tools',         label: '工 具', seal: '具', path: '/admin/tools' },
+  { key: 'articles',      label: '资 讯', seal: '闻', path: '/admin/articles' },
+  { key: 'professions',   label: '职 业', seal: '业', path: '/admin/professions' },
+  { key: 'users',         label: '订 户', seal: '人', path: '/admin/users' },
+  { key: 'course-import', label: '导 入', seal: '入', path: '/admin/course-import' },
+]
+
+function isActive(item: typeof navItems[number]): boolean {
+  return props.activeKey === item.key
+}
+
+function go(path: string) {
+  if (route.path !== path) {
+    router.push(path)
+  }
+}
+
+async function handleLogout() {
+  await logout()
+  router.push('/login')
+}
+</script>
+
 <template>
   <aside class="admin-sidebar">
-    <!-- Logo -->
-    <div class="sidebar-header">
-      <NuxtLink to="/admin" class="logo-link">
-        <span class="logo-icon">&#128737;</span>
-        <div class="logo-text">
-          <span class="logo-title">AI 热点追踪</span>
-          <span class="logo-subtitle">管理后台</span>
-        </div>
-      </NuxtLink>
+    <!-- 报头 -->
+    <div class="px-6 pt-7 pb-6 border-b-2 border-ink">
+      <div class="flex items-center gap-2 mb-3">
+        <span class="seal-square seal-square--tilt-l">编 辑 部</span>
+      </div>
+      <h2 class="font-serif font-black text-[1.7rem] leading-[1.05] tracking-[0.04em] text-ink">编 辑 卷 次</h2>
+      <p class="text-[10.5px] font-mono tracking-[0.18em] uppercase text-ink-mute mt-1.5">
+        Editor Console · v 1.0
+      </p>
     </div>
 
-    <!-- Navigation -->
-    <nav class="sidebar-nav">
-      <div class="nav-section">
-        <span class="nav-section-label">主菜单</span>
-        <NuxtLink
-          to="/admin"
-          class="nav-item"
-          active-class="nav-item-active"
-        >
-          <span class="nav-icon">&#128200;</span>
-          <span class="nav-text">Dashboard</span>
-        </NuxtLink>
-
-        <NuxtLink
-          to="/admin/learning-paths"
-          class="nav-item"
-          active-class="nav-item-active"
-        >
-          <span class="nav-icon">&#128218;</span>
-          <span class="nav-text">课程管理</span>
-        </NuxtLink>
-      </div>
-
-      <div class="nav-section">
-        <span class="nav-section-label">内容管理</span>
-        <a href="#" class="nav-item">
-          <span class="nav-icon">&#128196;</span>
-          <span class="nav-text">文章管理</span>
-          <span class="nav-badge">即将上线</span>
-        </a>
-
-        <a href="#" class="nav-item">
-          <span class="nav-icon">&#127891;</span>
-          <span class="nav-text">职业管理</span>
-          <span class="nav-badge">即将上线</span>
-        </a>
-
-        <a href="#" class="nav-item">
-          <span class="nav-icon">&#128736;</span>
-          <span class="nav-text">工具管理</span>
-          <span class="nav-badge">即将上线</span>
-        </a>
-      </div>
+    <!-- 导航 -->
+    <nav class="flex-1 py-4">
+      <div class="kicker kicker--mute px-6 mb-3">操 作 卷 次</div>
+      <ul class="space-y-0.5">
+        <li v-for="item in navItems" :key="item.key">
+          <button
+            class="admin-nav-item w-full text-left"
+            :class="{ 'is-active': isActive(item) }"
+            @click="go(item.path)"
+          >
+            <span class="font-serif font-black text-[12px] tracking-[0.18em] w-7 h-7 inline-flex items-center justify-center border"
+                  :class="isActive(item) ? 'bg-paper-soft text-seal border-paper-soft' : 'border-ink text-ink'">
+              {{ item.seal }}
+            </span>
+            <span class="flex-1">{{ item.label }}</span>
+            <span
+              v-if="item.key === 'tools' && pendingTools && pendingTools > 0"
+              class="admin-nav-badge"
+            >
+              {{ pendingTools }}
+            </span>
+            <span
+              v-if="item.key === 'articles' && pendingArticles && pendingArticles > 0"
+              class="admin-nav-badge"
+            >
+              {{ pendingArticles }}
+            </span>
+          </button>
+        </li>
+      </ul>
     </nav>
 
-    <!-- User Info -->
-    <div class="sidebar-footer">
-      <div class="user-card">
-        <div class="user-avatar">
-          {{ user?.nickname?.charAt(0) || 'A' }}
-        </div>
-        <div class="user-info">
-          <span class="user-name">{{ user?.nickname || 'Admin' }}</span>
-          <span class="user-role">管理员</span>
+    <!-- 底部 -->
+    <div class="px-6 py-6 border-t-2 border-ink">
+      <div class="flex items-center gap-3 mb-4">
+        <span class="font-serif font-black text-paper-soft text-[1.2rem] leading-none w-10 h-10 flex items-center justify-center bg-seal">A</span>
+        <div>
+          <p class="font-serif font-bold text-[14px] text-ink leading-tight">主 编</p>
+          <p class="text-[10.5px] font-mono tracking-[0.18em] uppercase text-ink-mute mt-0.5">EDITOR</p>
         </div>
       </div>
-      <button @click="handleLogout" class="logout-btn">
-        <span>&#128682;</span>
-        <span>退出登录</span>
+      <button class="btn btn--ghost btn--sm w-full mb-2" @click="router.push('/')">
+        返 回 前 台
+      </button>
+      <button class="btn btn--ghost btn--sm w-full" @click="handleLogout">
+        退 出 编 辑
       </button>
     </div>
   </aside>
 </template>
 
-<script setup lang="ts">
-const { user, logout } = useAuth()
-
-const handleLogout = async () => {
-  if (confirm('确定要退出登录吗？')) {
-    await logout()
-  }
-}
-</script>
-
 <style scoped>
 .admin-sidebar {
-  width: 260px;
-  min-height: 100vh;
-  background: #1a1a2e;
-  border-right: 1px solid rgba(255, 255, 255, 0.1);
+  width: 280px;
+  height: 100vh;
+  background: var(--paper);
+  border-right: 3px solid var(--ink);
   display: flex;
   flex-direction: column;
-  position: relative;
-}
-
-.admin-sidebar::before {
-  content: '';
-  position: absolute;
+  position: fixed;
+  left: 0;
   top: 0;
-  left: 0;
-  right: 0;
-  height: 200px;
-  background: radial-gradient(ellipse at top, rgba(245, 158, 11, 0.1) 0%, transparent 70%);
-  pointer-events: none;
-}
-
-/* Header */
-.sidebar-header {
-  padding: 1.5rem 1.25rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.logo-link {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  text-decoration: none;
-}
-
-.logo-icon {
-  font-size: 2rem;
-}
-
-.logo-text {
-  display: flex;
-  flex-direction: column;
-}
-
-.logo-title {
+  z-index: 40;
   font-family: 'Noto Serif SC', serif;
-  font-size: 1rem;
-  font-weight: 700;
-  color: #ffffff;
-  line-height: 1.2;
 }
 
-.logo-subtitle {
-  font-size: 0.75rem;
-  color: #b8b8c8;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-}
-
-/* Navigation */
-.sidebar-nav {
-  flex: 1;
-  padding: 1.25rem 0;
-  overflow-y: auto;
-}
-
-.nav-section {
-  margin-bottom: 1.5rem;
-}
-
-.nav-section-label {
-  display: block;
-  padding: 0 1.25rem;
-  margin-bottom: 0.5rem;
-  font-size: 0.7rem;
+.admin-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.7rem 1.5rem;
+  font-family: 'Noto Serif SC', serif;
   font-weight: 600;
-  color: #a0a0b0;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-}
-
-.nav-item {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem 1.25rem;
-  margin: 0.125rem 0.5rem;
-  color: #d8d8e8;
-  text-decoration: none;
-  border-radius: 8px;
-  transition: all 0.15s ease;
-  position: relative;
-  font-weight: 500;
-}
-
-.nav-item:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: #ffffff;
-}
-
-.nav-item-active {
-  background: rgba(245, 158, 11, 0.15);
-  color: #f59e0b;
-}
-
-.nav-item-active::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 3px;
-  height: 24px;
-  background: #f59e0b;
-  border-radius: 0 3px 3px 0;
-}
-
-.nav-icon {
-  font-size: 1.125rem;
-  width: 24px;
-  text-align: center;
-}
-
-.nav-text {
-  font-size: 0.875rem;
-  font-weight: 500;
-  flex: 1;
-}
-
-.nav-badge {
-  font-size: 0.65rem;
-  padding: 0.2rem 0.4rem;
-  background: rgba(255, 255, 255, 0.08);
-  color: #9898a8;
-  border-radius: 4px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-/* Footer */
-.sidebar-footer {
-  padding: 1.25rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.user-card {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
-  margin-bottom: 0.75rem;
-}
-
-.user-avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
-  color: #000;
-  font-weight: 700;
-  font-size: 1rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.user-info {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-}
-
-.user-name {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: #ffffff;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.user-role {
-  font-size: 0.75rem;
-  color: #b8b8c8;
-}
-
-.logout-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  width: 100%;
-  padding: 0.625rem;
-  background: rgba(239, 68, 68, 0.08);
-  border: 1px solid rgba(239, 68, 68, 0.2);
-  border-radius: 8px;
-  color: #ef4444;
-  font-size: 0.875rem;
-  font-weight: 500;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  color: var(--ink-soft);
+  background: transparent;
+  border: 0;
+  border-left: 3px solid transparent;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 200ms cubic-bezier(0.2, 0.7, 0.2, 1),
+              color 200ms cubic-bezier(0.2, 0.7, 0.2, 1),
+              border-color 200ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  text-align: left;
+  position: relative;
+}
+.admin-nav-item:hover {
+  background: var(--paper-deep);
+  color: var(--ink);
+}
+.admin-nav-item.is-active {
+  background: var(--ink);
+  color: var(--paper-soft);
+  border-left-color: var(--vermillion);
+}
+.admin-nav-item.is-active .admin-nav-badge {
+  background: var(--vermillion);
+  color: var(--paper-soft);
+  border-color: var(--vermillion);
 }
 
-.logout-btn:hover {
-  background: rgba(239, 68, 68, 0.1);
-  border-color: rgba(239, 68, 68, 0.3);
-  color: #ef4444;
+.admin-nav-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.4rem;
+  height: 1.4rem;
+  padding: 0 0.4rem;
+  background: var(--vermillion);
+  color: var(--paper-soft);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10.5px;
+  font-weight: 600;
+  border: 1px solid var(--vermillion);
+  letter-spacing: 0;
+}
+
+@media (max-width: 1024px) {
+  .admin-sidebar {
+    width: 240px;
+  }
 }
 </style>

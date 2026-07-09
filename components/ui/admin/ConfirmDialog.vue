@@ -1,5 +1,5 @@
 <template>
-  <UiAdminModal v-model="showModal" :title="title">
+  <UiAdminModal v-model="showModal" :title="title" :theme="theme">
     <div class="confirm-content">
       <div class="confirm-icon" :class="confirmType">
         <span v-if="confirmType === 'danger'">&#9888;</span>
@@ -10,7 +10,7 @@
 
     <template #footer>
       <div class="confirm-actions">
-        <button @click="handleCancel" class="btn-cancel">
+        <button @click="handleCancel" class="btn-cancel" :class="`btn-cancel--${theme}`">
           {{ cancelText }}
         </button>
         <button @click="handleConfirm" class="btn-confirm" :class="confirmType">
@@ -28,7 +28,8 @@ const props = defineProps({
   message: { type: String, required: true },
   confirmText: { type: String, default: '确认' },
   cancelText: { type: String, default: '取消' },
-  confirmType: { type: String, default: 'primary' }
+  confirmType: { type: String, default: 'primary' },
+  theme: { type: String as () => 'dark' | 'paper', default: 'dark' }
 })
 
 const emit = defineEmits<{
@@ -90,6 +91,11 @@ const handleCancel = () => {
   margin: 0;
 }
 
+.confirm-content :deep(.confirm-message) {
+  font-family: 'Noto Serif SC', 'Source Han Serif SC', serif;
+  color: var(--ink, #1c1a16);
+}
+
 .confirm-actions {
   display: flex;
   justify-content: flex-end;
@@ -110,6 +116,22 @@ const handleCancel = () => {
 .btn-cancel:hover {
   background: rgba(255, 255, 255, 0.04);
   color: #f5f5f5;
+}
+
+.btn-cancel--paper {
+  padding: 0.5rem 1rem;
+  font-family: 'Noto Serif SC', 'Source Han Serif SC', serif;
+  font-size: 0.8125rem;
+  color: var(--ink-mute, #6b6657);
+  background: transparent;
+  border: 1px solid var(--rule-soft, #d9d0bc);
+  border-radius: 3px;
+  margin-right: 0.5rem;
+}
+.btn-cancel--paper:hover {
+  color: var(--ink, #1c1a16);
+  border-color: var(--ink, #1c1a16);
+  background: var(--paper, #f7f2e7);
 }
 
 .btn-confirm {

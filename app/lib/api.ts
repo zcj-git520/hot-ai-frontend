@@ -1,14 +1,13 @@
 import axios from 'axios'
 
-// 客户端: baseURL 留空, axios 会把 "/api/..." 拼到当前页面 origin 后面
-//   - 浏览器打开 http://localhost/  → http://localhost/api/...  → nginx → 后端 ✅
-//   - 浏览器打开 http://8.130.23.164/ → http://8.130.23.164/api/... → nginx → 后端 ✅
-//   - 浏览器打开 http://localhost:3000/ (Nuxt dev, 没人这么做) → Nuxt 没 /api → 404
-//     → 强制只能走 nginx, 满足 "必须走nginx代理" 的硬约束
-// SSR: 用 http://localhost (NUXT_PUBLIC_API_URL 兜底) 走 nginx, 仅在 server-side 生效
+// 客户端: 浏览器访问 http://127.0.0.1:3000 (Nuxt dev) 时,相对路径 /api/... 会打到 :3000
+// 但 :3000 没有 API 路由,只能通过 nginx(:80) 转发到后端。
+// ⇒ 客户端强制使用绝对 URL: 当前 hostname 的 80 端口,即 nginx 入口
+// 注意: baseURL 不含 /api,因为下方调用路径已经以 /api 开头
+// SSR: 同理,服务端也走 nginx(SSR 当前未启用,这里是兜底)
 const API_BASE_URL =
   (typeof window !== 'undefined')
-    ? ''  // 浏览器端用相对路径, 跟当前 origin 走
+    ? `${window.location.protocol}//${window.location.hostname}`
     : (process.env.NUXT_PUBLIC_API_URL || 'http://localhost')
 
 // eslint-disable-next-line no-console

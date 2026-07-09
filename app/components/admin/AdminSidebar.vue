@@ -1,25 +1,40 @@
 <script setup lang="ts">
-defineProps<{
+import { useRouter } from 'vue-router'
+import { useAuth } from '~/composables/useAuth'
+
+const props = defineProps<{
   activeKey: string
   pendingTools?: number
   pendingArticles?: number
 }>()
 
-const emit = defineEmits<{
-  (e: 'navigate', key: string): void
-}>()
+const router = useRouter()
+const route = useRoute()
+const { logout } = useAuth()
 
 const navItems = [
-  { key: 'dashboard',   label: '总 览',  seal: '览' },
-  { key: 'courses',     label: '课 程',  seal: '课' },
-  { key: 'tools',       label: '工 具',  seal: '具' },
-  { key: 'articles',    label: '资 讯',  seal: '闻' },
-  { key: 'professions', label: '职 业',  seal: '业' },
-  { key: 'users',       label: '订 户',  seal: '人' },
+  { key: 'dashboard',     label: '总 览', seal: '览', path: '/admin/dashboard' },
+  { key: 'courses',       label: '课 程', seal: '课', path: '/admin/courses' },
+  { key: 'tools',         label: '工 具', seal: '具', path: '/admin/tools' },
+  { key: 'articles',      label: '资 讯', seal: '闻', path: '/admin/articles' },
+  { key: 'professions',   label: '职 业', seal: '业', path: '/admin/professions' },
+  { key: 'users',         label: '订 户', seal: '人', path: '/admin/users' },
+  { key: 'course-import', label: '导 入', seal: '入', path: '/admin/course-import' },
 ]
 
-const handleNavigate = (key: string) => {
-  emit('navigate', key)
+function isActive(item: typeof navItems[number]): boolean {
+  return props.activeKey === item.key
+}
+
+function go(path: string) {
+  if (route.path !== path) {
+    router.push(path)
+  }
+}
+
+async function handleLogout() {
+  await logout()
+  router.push('/login')
 }
 </script>
 
@@ -43,11 +58,11 @@ const handleNavigate = (key: string) => {
         <li v-for="item in navItems" :key="item.key">
           <button
             class="admin-nav-item w-full text-left"
-            :class="{ 'is-active': activeKey === item.key }"
-            @click="handleNavigate(item.key)"
+            :class="{ 'is-active': isActive(item) }"
+            @click="go(item.path)"
           >
             <span class="font-serif font-black text-[12px] tracking-[0.18em] w-7 h-7 inline-flex items-center justify-center border"
-                  :class="activeKey === item.key ? 'bg-paper-soft text-seal border-paper-soft' : 'border-ink text-ink'">
+                  :class="isActive(item) ? 'bg-paper-soft text-seal border-paper-soft' : 'border-ink text-ink'">
               {{ item.seal }}
             </span>
             <span class="flex-1">{{ item.label }}</span>
@@ -70,14 +85,17 @@ const handleNavigate = (key: string) => {
 
     <!-- 底部 -->
     <div class="px-6 py-6 border-t-2 border-ink">
-      <div class="flex items-center gap-3 mb-5">
+      <div class="flex items-center gap-3 mb-4">
         <span class="font-serif font-black text-paper-soft text-[1.2rem] leading-none w-10 h-10 flex items-center justify-center bg-seal">A</span>
         <div>
           <p class="font-serif font-bold text-[14px] text-ink leading-tight">主 编</p>
           <p class="text-[10.5px] font-mono tracking-[0.18em] uppercase text-ink-mute mt-0.5">EDITOR</p>
         </div>
       </div>
-      <button class="btn btn--ghost btn--sm w-full" @click="handleNavigate('logout')">
+      <button class="btn btn--ghost btn--sm w-full mb-2" @click="router.push('/')">
+        返 回 前 台
+      </button>
+      <button class="btn btn--ghost btn--sm w-full" @click="handleLogout">
         退 出 编 辑
       </button>
     </div>

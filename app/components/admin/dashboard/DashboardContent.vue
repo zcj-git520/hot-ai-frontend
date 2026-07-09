@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useRouter } from 'vue-router'
+
 defineProps<{
   stats: {
     courses: number
@@ -12,9 +14,11 @@ defineProps<{
   }
 }>()
 
-defineEmits<{
-  (e: 'navigate', key: string): void
-}>()
+const router = useRouter()
+
+function go(key: string) {
+  router.push('/admin/' + key)
+}
 
 const statCards = [
   { key: 'courses',     label: '课 程',  seal: '课', desc: '学 路 总 数' },
@@ -45,7 +49,7 @@ const statCards = [
         <button
           v-for="(card, i) in statCards"
           :key="card.key"
-          @click="$emit('navigate', card.key)"
+          @click="go(card.key)"
           class="text-left group no-underline-on-hover border-t border-rule-faint pt-5"
         >
           <div class="flex items-center gap-3 mb-3">
@@ -70,7 +74,7 @@ const statCards = [
       <div class="border-t-2 border-ink">
         <button
           v-if="pending.tools > 0"
-          @click="$emit('navigate', 'tools')"
+          @click="go('tools')"
           class="w-full text-left flex items-center gap-5 py-5 border-b border-rule-soft hover:bg-paper-deep transition-colors px-1 group"
         >
           <span class="font-serif font-black text-seal text-[1.4rem] leading-none tracking-[0.04em]">壹</span>
@@ -82,7 +86,7 @@ const statCards = [
         </button>
         <button
           v-if="pending.articles > 0"
-          @click="$emit('navigate', 'articles')"
+          @click="go('articles')"
           class="w-full text-left flex items-center gap-5 py-5 border-b border-rule-soft hover:bg-paper-deep transition-colors px-1 group"
         >
           <span class="font-serif font-black text-seal text-[1.4rem] leading-none tracking-[0.04em]">贰</span>

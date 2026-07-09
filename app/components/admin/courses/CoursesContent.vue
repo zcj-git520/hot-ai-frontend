@@ -1,331 +1,163 @@
 <template>
-  <div class="courses-content">
-    <!-- Header -->
-    <div class="section-header">
-      <div class="header-left">
-        <h2 class="section-title">课程管理</h2>
-        <p class="section-subtitle">创建、编辑和管理平台课程内容</p>
-      </div>
-      <button @click="openCreateModal" class="btn-create">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M12 5v14m-7-7h14"/>
-        </svg>
-        <span>新建课程</span>
-      </button>
-    </div>
+  <div class="courses-page">
+    <AdminPageHeader
+      seal="课"
+      kicker="编 辑 台 · COURSES"
+      title="课 程 管 理"
+      subtitle="创建、编辑和管理平台课程内容"
+    >
+      <template #actions>
+        <AdminCreateButton label="新 建 课 程" @click="openCreateModal" />
+      </template>
+    </AdminPageHeader>
 
-    <!-- Stats Bar -->
-    <div class="stats-section">
-      <div class="stats-grid">
-        <div class="stat-card stat-total" @click="clearFilters">
-          <div class="stat-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-              <path d="M4 19.5A2.5 2.5 0 016.5 17H20"/>
-              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/>
-            </svg>
-          </div>
-          <div class="stat-content">
-            <span class="stat-value">{{ totalCount }}</span>
-            <span class="stat-label">全部课程</span>
-          </div>
-        </div>
+    <AdminStatsGrid
+      :items="[
+        { label: '全部课程',  value: totalCount,     icon: '卷', accent: 'ink',         active: !filterStatus },
+        { label: '已发布',    value: publishedCount, icon: '发', accent: 'moss',        active: filterStatus === '1' },
+        { label: '草稿',      value: draftCount,     icon: '稿', accent: 'ochre',       active: filterStatus === '0' },
+        { label: '精选推荐',  value: featuredCount,  icon: '荐', accent: 'vermillion',  active: filterFeatured },
+      ]"
+      @click="onStatClick"
+    />
 
-        <div class="stat-card stat-published">
-          <div class="stat-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-              <path d="M9 12l2 2 4-4"/>
-              <circle cx="12" cy="12" r="10"/>
-            </svg>
-          </div>
-          <div class="stat-content">
-            <span class="stat-value">{{ publishedCount }}</span>
-            <span class="stat-label">已发布</span>
-          </div>
-        </div>
-
-        <div class="stat-card stat-draft">
-          <div class="stat-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-              <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
-              <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
-            </svg>
-          </div>
-          <div class="stat-content">
-            <span class="stat-value">{{ draftCount }}</span>
-            <span class="stat-label">草稿</span>
-          </div>
-        </div>
-
-        <div class="stat-card stat-featured">
-          <div class="stat-icon">
-            <svg viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
-            </svg>
-          </div>
-          <div class="stat-content">
-            <span class="stat-value">{{ featuredCount }}</span>
-            <span class="stat-label">精选推荐</span>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Filters -->
-    <div class="filters-section">
-      <div class="search-container">
-        <div class="search-box">
-          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="11" cy="11" r="8"/>
-            <path d="m21 21-4.35-4.35"/>
-          </svg>
-          <input
-            v-model="searchQuery"
-            type="text"
-            placeholder="搜索课程标题、内容..."
-            class="search-input"
-            @keyup.enter="handleSearch"
-          />
-          <button v-if="searchQuery" @click="clearSearch" class="search-clear">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M18 6L6 18M6 6l12 12"/>
-            </svg>
-          </button>
-        </div>
-      </div>
-
-      <div class="filter-group">
-        <select v-model="filterDifficulty" class="filter-select" @change="handleSearch">
+    <AdminFilters
+      v-model:searchValue="searchQuery"
+      search-placeholder="搜索课程标题或内容…"
+      :has-active-filters="!!(filterDifficulty || filterStatus || filterFeatured || searchQuery)"
+      @search="handleSearch"
+      @clear="clearFilters"
+    >
+      <template #filters>
+        <select v-model="filterDifficulty" @change="handleSearch">
           <option value="">全部难度</option>
-          <option value="beginner">入门级</option>
-          <option value="intermediate">进阶型</option>
-          <option value="advanced">高级深入</option>
+          <option value="beginner">入门</option>
+          <option value="intermediate">进阶</option>
+          <option value="advanced">高级</option>
         </select>
-
-        <select v-model="filterStatus" class="filter-select" @change="handleSearch">
+        <select v-model="filterStatus" @change="handleSearch">
           <option value="">全部状态</option>
           <option value="0">草稿</option>
           <option value="1">已发布</option>
         </select>
+      </template>
+    </AdminFilters>
 
-        <button @click="handleSearch" class="btn-filter-apply">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M22 3L2 3l8 9.46V19l4 2v-8.54L22 3z"/>
-          </svg>
-          应用筛选
-        </button>
-
-        <button v-if="filterDifficulty || filterStatus || searchQuery" @click="clearFilters" class="btn-filter-clear">
-          清除筛选
-        </button>
-      </div>
-    </div>
-
-    <!-- Course Grid -->
-    <div class="courses-section">
-      <!-- Loading -->
-      <div v-if="loading" class="loading-grid">
-        <div class="skeleton-card" v-for="i in 6" :key="i">
-          <div class="skeleton-icon"></div>
-          <div class="skeleton-content">
-            <div class="skeleton-line long"></div>
-            <div class="skeleton-line short"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Empty -->
-      <div v-else-if="!loading && list.length === 0" class="empty-state">
-        <div class="empty-illustration">
-          <svg viewBox="0 0 120 120" fill="none">
-            <circle cx="60" cy="60" r="50" stroke="currentColor" stroke-width="1" stroke-dasharray="4 4" opacity="0.3"/>
-            <path d="M60 30v60M30 60h60" stroke="currentColor" stroke-width="1.5" opacity="0.5"/>
-            <circle cx="60" cy="60" r="20" stroke="currentColor" stroke-width="1.5" opacity="0.3"/>
-          </svg>
-        </div>
-        <h3 class="empty-title">暂无课程</h3>
-        <p class="empty-hint">开始创建你的第一个课程吧</p>
-        <button @click="openCreateModal" class="btn-empty-create">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M12 5v14m-7-7h14"/>
-          </svg>
-          创建课程
-        </button>
-      </div>
-
-      <!-- Course Cards Grid -->
-      <div v-else class="courses-grid">
-        <div
-          v-for="(item, index) in list"
-          :key="item.id"
-          class="course-card"
-          :style="{ animationDelay: `${index * 50}ms` }"
-        >
-          <div class="card-header">
-            <div class="card-icon" :style="{ background: getIconBg(item.icon) }">
-              {{ item.icon || '📚' }}
-            </div>
-            <div class="card-badges">
-              <span v-if="item.is_featured" class="badge-featured">
-                <svg viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
-                </svg>
-                推荐
-              </span>
-              <span class="badge-status" :class="item.status === 1 ? 'published' : 'draft'">
-                {{ item.status === 1 ? '已发布' : '草稿' }}
-              </span>
-            </div>
-          </div>
-
-          <div class="card-body">
-            <h3 class="card-title">{{ item.title }}</h3>
-            <p class="card-desc">{{ item.description || '暂无描述' }}</p>
-
-            <div class="card-meta">
-              <span class="meta-item difficulty" :class="item.difficulty">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M13 10V3L4 14h7v7l9-11h-7z"/>
-                </svg>
-                {{ getDifficultyText(item.difficulty) }}
-              </span>
-              <span class="meta-item">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                </svg>
-                {{ item.chapter_count || 0 }} 章节
-              </span>
-              <span class="meta-item">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <circle cx="12" cy="12" r="10"/>
-                  <path d="M12 6v6l4 2"/>
-                </svg>
-                {{ item.estimated_hours || 0 }}h
-              </span>
-            </div>
-          </div>
-
-          <div class="card-footer">
-            <div class="card-actions">
-              <button
-                @click="handleToggleFeatured(item)"
-                class="action-btn action-feature"
-                :class="{ active: item.is_featured }"
-                :title="item.is_featured ? '取消推荐' : '设为推荐'"
-              >
-                <svg viewBox="0 0 24 24" :fill="item.is_featured ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2">
-                  <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
-                </svg>
-              </button>
-
-              <button
-                v-if="item.status !== 1"
-                @click="handlePublish(item.id)"
-                class="action-btn action-publish"
-                title="发布"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M5 12h14M12 5l7 7-7 7"/>
-                </svg>
-              </button>
-              <button
-                v-else
-                @click="handleUnpublish(item.id)"
-                class="action-btn action-unpublish"
-                title="下架"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M19 12H5m7-7l-7 7 7 7"/>
-                </svg>
-              </button>
-
-              <button
-                @click="openChaptersModal(item)"
-                class="action-btn action-chapters"
-                title="管理章节"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                </svg>
-              </button>
-
-              <button
-                @click="openEditModal(item)"
-                class="action-btn action-edit"
-                title="编辑"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
-                  <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
-                </svg>
-              </button>
-
-              <button
-                @click="handleDelete(item.id)"
-                class="action-btn action-delete"
-                title="删除"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
-                </svg>
-              </button>
-            </div>
-          </div>
+    <!-- Loading skeleton -->
+    <div v-if="loading" class="cards-grid">
+      <div v-for="i in 6" :key="i" class="skeleton-card">
+        <div class="skel-seal" />
+        <div class="skel-body">
+          <div class="skel-line long" />
+          <div class="skel-line short" />
         </div>
       </div>
     </div>
 
-    <!-- Pagination -->
-    <div v-if="totalPages > 1" class="pagination-section">
-      <div class="pagination-info">
-        第 {{ currentPage }} 页，共 {{ totalPages }} 页
-      </div>
-      <div class="pagination-controls">
-        <button @click="prevPage" :disabled="currentPage === 1" class="page-btn">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M15 18l-6-6 6-6"/>
-          </svg>
-        </button>
-        <div class="page-numbers">
+    <!-- Empty -->
+    <AdminEmptyState
+      v-else-if="list.length === 0"
+      title="暂无课程"
+      hint="开始创建你的第一个课程吧"
+      :show-action="true"
+      action-label="新 建 课 程"
+      @action="openCreateModal"
+    />
+
+    <!-- Course grid -->
+    <div v-else class="cards-grid">
+      <AdminDataCard
+        v-for="(item, index) in list"
+        :key="item.id"
+        :seal="item.icon || '📚'"
+        :seal-color="item.is_featured ? 'vermillion' : (item.status === 1 ? 'moss' : 'ochre')"
+        :title="item.title"
+        :description="item.description || '暂无描述'"
+        :badges="[
+          { text: item.status === 1 ? '已发布' : '草稿', tone: item.status === 1 ? 'moss' : 'ochre' },
+          { text: getDifficultyText(item.difficulty), tone: 'mute' },
+          ...(item.is_featured ? [{ text: '精 选', tone: 'vermillion' as const }] : []),
+        ]"
+        :meta="[
+          { icon: '☰', text: `${item.chapter_count || 0} 章节` },
+          { icon: '◷', text: `${item.estimated_hours || 0} 小时` },
+        ]"
+        :footer="formatDate(item.created_at)"
+        :style="{ animationDelay: `${index * 40}ms` }"
+      >
+        <template #actions>
           <button
-            v-for="page in visiblePages"
-            :key="page"
-            @click="goToPage(page)"
-            class="page-number"
-            :class="{ active: page === currentPage, ellipsis: page === '...' }"
-            :disabled="page === '...'"
+            class="action-btn"
+            :class="item.is_featured ? 'action-btn--featured' : 'action-btn--star'"
+            :title="item.is_featured ? '取消推荐' : '设为推荐'"
+            @click="handleToggleFeatured(item)"
           >
-            {{ page }}
+            <svg viewBox="0 0 24 24" :fill="item.is_featured ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2">
+              <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+            </svg>
           </button>
-        </div>
-        <button @click="nextPage" :disabled="currentPage === totalPages" class="page-btn">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M9 18l6-6-6-6"/>
-          </svg>
-        </button>
-      </div>
+          <button
+            v-if="item.status !== 1"
+            class="action-btn action-btn--approve"
+            title="发布"
+            @click="handlePublish(item.id)"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </button>
+          <button
+            v-else
+            class="action-btn action-btn--warn"
+            title="下架"
+            @click="handleUnpublish(item.id)"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5m7-7l-7 7 7 7"/></svg>
+          </button>
+          <button class="action-btn" title="管理章节" @click="openChaptersModal(item)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          </button>
+          <button class="action-btn" title="编辑" @click="openEditModal(item)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          </button>
+          <button class="action-btn action-btn--danger" title="删除" @click="handleDelete(item.id)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+          </button>
+        </template>
+      </AdminDataCard>
     </div>
+
+    <AdminPagination
+      :current="currentPage"
+      :total="totalPages"
+      :pages="visiblePages"
+      @prev="prevPage"
+      @next="nextPage"
+      @goto="goToPage"
+    />
 
     <!-- Create/Edit Modal -->
-    <UiAdminModal v-model="showFormModal" :title="isEditing ? '编辑课程' : '创建课程'" size="lg">
-      <form @submit.prevent="handleSubmit" class="form-grid">
+    <UiAdminModal v-model="showFormModal" :title="isEditing ? '编辑课程' : '创建课程'" size="lg" theme="paper">
+      <form class="form-grid" @submit.prevent="handleSubmit">
         <div class="form-group full-width">
-          <label class="form-label">课程标题 <span class="required">*</span></label>
+          <label class="form-label">课程标题 *</label>
           <input
             v-model="formData.title"
             class="form-input"
             :class="{ 'input-error': showValidation && !formData.title.trim() }"
-            placeholder="例如：Python入门指南"
+            placeholder="例如：Python 入门指南"
             required
-          />
+          >
         </div>
 
         <div class="form-group">
           <label class="form-label">图标</label>
           <div class="icon-picker">
-            <button type="button" v-for="icon in iconOptions" :key="icon"
-              @click="formData.icon = icon"
+            <button
+              v-for="icon in iconOptions"
+              :key="icon"
+              type="button"
               class="icon-option"
               :class="{ selected: formData.icon === icon }"
+              @click="formData.icon = icon"
             >{{ icon }}</button>
           </div>
         </div>
@@ -341,71 +173,68 @@
 
         <div class="form-group full-width">
           <label class="form-label">描述</label>
-          <textarea v-model="formData.description" class="form-textarea" placeholder="简要描述这个课程的目标和内容..." rows="3"></textarea>
+          <textarea v-model="formData.description" class="form-textarea" placeholder="简要描述这个课程的目标和内容…" rows="3" />
         </div>
 
         <div class="form-group">
           <label class="form-label">难度标签</label>
-          <input v-model="formData.level_label" class="form-input" placeholder="例如：零基础适用" />
+          <input v-model="formData.level_label" class="form-input" placeholder="例如：零基础适用">
         </div>
 
         <div class="form-group">
           <label class="form-label">预计天数</label>
-          <input v-model.number="formData.estimated_days" type="number" min="1" class="form-input" placeholder="30" />
+          <input v-model.number="formData.estimated_days" type="number" min="1" class="form-input" placeholder="30">
         </div>
 
         <div class="form-group">
           <label class="form-label">预计小时数</label>
-          <input v-model.number="formData.estimated_hours" type="number" min="1" class="form-input" placeholder="60" />
+          <input v-model.number="formData.estimated_hours" type="number" min="1" class="form-input" placeholder="60">
         </div>
 
         <div class="form-group">
-          <label class="form-label">目标</label>
-          <input v-model="learningGoalsInput" class="form-input" placeholder="用逗号分隔多个目标" />
+          <label class="form-label">学习目标</label>
+          <input v-model="learningGoalsInput" class="form-input" placeholder="用逗号分隔多个目标">
         </div>
 
         <div class="form-group">
-          <label class="form-label">封面图片URL</label>
-          <input v-model="formData.cover_image" class="form-input" placeholder="https://..." />
+          <label class="form-label">封面图片 URL</label>
+          <input v-model="formData.cover_image" class="form-input" placeholder="https://...">
         </div>
 
         <div class="form-group full-width">
           <label class="form-label">目标受众</label>
-          <input v-model="targetAudienceInput" class="form-input" placeholder="用逗号分隔" />
+          <input v-model="targetAudienceInput" class="form-input" placeholder="用逗号分隔">
         </div>
       </form>
+
       <template #footer>
-        <button @click="showFormModal = false" class="btn-cancel">取消</button>
-        <button @click="handleSubmit" :disabled="submitting" class="btn-submit">
-          {{ submitting ? '保存中...' : (isEditing ? '保存修改' : '创建') }}
+        <button class="btn-cancel" @click="showFormModal = false">取消</button>
+        <button class="btn-submit" :disabled="submitting" @click="handleSubmit">
+          {{ submitting ? '保存中…' : (isEditing ? '保存修改' : '创建') }}
         </button>
       </template>
     </UiAdminModal>
 
     <!-- Chapters Modal -->
-    <UiAdminModal v-model="showChaptersModal" :title="`章节管理 - ${currentPath?.title || ''}`" size="lg">
+    <UiAdminModal v-model="showChaptersModal" :title="`章节管理 · ${currentPath?.title || ''}`" size="lg" theme="paper">
       <div class="chapters-panel">
         <div class="chapters-header">
           <span class="chapters-count">共 {{ chapters.length }} 个章节</span>
-          <div class="flex gap-2">
-            <button @click="openImportArticleModal" class="btn-import-article">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-              </svg>
-              导入文章
+          <div class="chapters-toolbar">
+            <button class="btn-tool" @click="openImportArticleModal">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+              导 入 文 章
             </button>
-            <button @click="openAddChapter" class="btn-add-chapter">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M12 6v12m6-6H6"/>
-              </svg>
-              添加章节
+            <button class="btn-tool btn-tool--primary" @click="openAddChapter">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 6v12m6-6H6"/></svg>
+              添 加 章 节
             </button>
           </div>
         </div>
 
         <div v-if="chaptersLoading" class="chapters-loading">
-          <div class="spinner"></div>
-          <span>加载中...</span>
+          <div class="spinner" />
+          <span>加载中…</span>
         </div>
 
         <div v-else-if="chapters.length === 0" class="chapters-empty">
@@ -417,38 +246,36 @@
             <div class="chapter-order">{{ index + 1 }}</div>
             <div class="chapter-info">
               <span class="chapter-title">{{ chapter.title }}</span>
+              <span v-if="chapter.description" class="chapter-desc">{{ chapter.description }}</span>
               <span class="chapter-meta">
                 {{ getContentTypeText(chapter.content_type) }} · {{ chapter.estimated_hours }}h · {{ chapter.is_free ? '免费' : '付费' }}
               </span>
             </div>
             <div class="chapter-actions">
-              <button @click="openEditChapter(chapter)" class="btn-icon-action">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
-                  <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
-                </svg>
+              <button class="action-btn" title="查看章节内容" @click="openViewChapter(chapter)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
               </button>
-              <button @click="handleDeleteChapter(chapter.id)" class="btn-icon-action btn-delete">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
-                </svg>
+              <button class="action-btn" title="编辑" @click="openEditChapter(chapter)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              </button>
+              <button class="action-btn action-btn--danger" title="删除" @click="handleDeleteChapter(chapter.id)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
               </button>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Add/Edit Chapter Form -->
       <div v-if="showChapterForm" class="chapter-form">
         <h4 class="chapter-form-title">{{ editingChapter ? '编辑章节' : '添加章节' }}</h4>
         <div class="form-grid">
           <div class="form-group full-width">
-            <label class="form-label">章节标题 <span class="required">*</span></label>
-            <input v-model="chapterFormData.title" class="form-input" placeholder="章节标题" required />
+            <label class="form-label">章节标题 *</label>
+            <input v-model="chapterFormData.title" class="form-input" placeholder="章节标题" required>
           </div>
           <div class="form-group full-width">
             <label class="form-label">描述</label>
-            <textarea v-model="chapterFormData.description" class="form-textarea" placeholder="章节描述..." rows="2"></textarea>
+            <textarea v-model="chapterFormData.description" class="form-textarea" placeholder="章节描述…" rows="2" />
           </div>
           <div class="form-group">
             <label class="form-label">内容类型</label>
@@ -461,38 +288,93 @@
           </div>
           <div class="form-group">
             <label class="form-label">预计小时</label>
-            <input v-model.number="chapterFormData.estimated_hours" type="number" min="0.5" step="0.5" class="form-input" />
+            <input v-model.number="chapterFormData.estimated_hours" type="number" min="0.5" step="0.5" class="form-input">
           </div>
-          <div class="form-group full-width" v-if="chapterFormData.content_type === 'video'">
-            <label class="form-label">视频URL</label>
-            <input v-model="chapterFormData.video_url" class="form-input" placeholder="https://..." />
+          <div v-if="chapterFormData.content_type === 'video'" class="form-group full-width">
+            <label class="form-label">视频 URL</label>
+            <input v-model="chapterFormData.video_url" class="form-input" placeholder="https://...">
           </div>
-          <div class="form-group full-width" v-if="chapterFormData.content_type === 'article'">
+          <div v-if="chapterFormData.content_type === 'article'" class="form-group full-width">
             <label class="form-label">内容</label>
-            <textarea v-model="chapterFormData.content" class="form-textarea" placeholder="文章内容..." rows="6"></textarea>
+            <textarea v-model="chapterFormData.content" class="form-textarea" placeholder="文章内容…" rows="6" />
           </div>
           <div class="form-group">
             <label class="form-label">
-              <input type="checkbox" v-model="chapterFormData.is_free" class="checkbox" />
+              <input v-model="chapterFormData.is_free" type="checkbox" class="checkbox">
               免费章节
             </label>
           </div>
         </div>
         <div class="chapter-form-actions">
-          <button @click="cancelChapterForm" class="btn-cancel">取消</button>
-          <button @click="handleSaveChapter" :disabled="chapterSubmitting" class="btn-submit">
-            {{ chapterSubmitting ? '保存中...' : '保存章节' }}
+          <button class="btn-cancel" @click="cancelChapterForm">取消</button>
+          <button class="btn-submit" :disabled="chapterSubmitting" @click="handleSaveChapter">
+            {{ chapterSubmitting ? '保存中…' : '保存章节' }}
           </button>
         </div>
       </div>
 
       <template #footer>
-        <button @click="showChaptersModal = false" class="btn-cancel">关闭</button>
+        <button class="btn-cancel" @click="showChaptersModal = false">关闭</button>
+      </template>
+    </UiAdminModal>
+
+    <!-- Chapter View Modal -->
+    <UiAdminModal v-model="showChapterViewModal" :title="`章节详情 · ${viewingChapter?.title || ''}`" size="lg" theme="paper">
+      <div v-if="viewingChapter" class="chapter-view">
+        <div class="chapter-view-meta">
+          <span class="chapter-view-type" :data-type="viewingChapter.content_type">
+            {{ getContentTypeText(viewingChapter.content_type) }}
+          </span>
+          <span class="chapter-view-stat">⏱ {{ viewingChapter.estimated_hours }} 小时</span>
+          <span class="chapter-view-stat" :class="viewingChapter.is_free ? 'is-free' : 'is-paid'">
+            {{ viewingChapter.is_free ? '免费章节' : '付费章节' }}
+          </span>
+          <span class="chapter-view-stat">序 #{{ viewingChapter.order_index }}</span>
+        </div>
+
+        <div v-if="viewingChapter.description" class="chapter-view-section">
+          <h4 class="chapter-view-label">描 述</h4>
+          <p class="chapter-view-desc">{{ viewingChapter.description }}</p>
+        </div>
+
+        <div v-if="viewingChapter.content_type === 'article' && viewingChapter.content" class="chapter-view-section">
+          <h4 class="chapter-view-label">正 文 内 容</h4>
+          <div class="chapter-view-content">{{ viewingChapter.content }}</div>
+        </div>
+
+        <div v-if="viewingChapter.content_type === 'video' && viewingChapter.video_url" class="chapter-view-section">
+          <h4 class="chapter-view-label">视 频 地 址</h4>
+          <a class="chapter-view-link" :href="viewingChapter.video_url" target="_blank" rel="noopener">
+            {{ viewingChapter.video_url }}
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"/></svg>
+          </a>
+        </div>
+
+        <div v-if="viewingChapter.content_type === 'article' && !viewingChapter.content" class="chapter-view-section">
+          <div class="chapter-view-empty">本章节暂无正文内容</div>
+        </div>
+
+        <div v-if="viewingChapter.content_type === 'video' && !viewingChapter.video_url" class="chapter-view-section">
+          <div class="chapter-view-empty">本章节暂无视频地址</div>
+        </div>
+
+        <div v-if="chapterExternalLinks.length" class="chapter-view-section">
+          <h4 class="chapter-view-label">外 部 链 接</h4>
+          <ul class="chapter-view-links">
+            <li v-for="(link, i) in chapterExternalLinks" :key="i">
+              <a :href="link" target="_blank" rel="noopener">{{ link }}</a>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <template #footer>
+        <button class="btn-cancel" @click="showChapterViewModal = false">关 闭</button>
       </template>
     </UiAdminModal>
 
     <!-- Import Article Modal -->
-    <UiAdminModal v-model="showImportModal" title="导入文章为章节" size="lg">
+    <UiAdminModal v-model="showImportModal" title="导入文章为章节" size="lg" theme="paper">
       <div class="import-articles-panel">
         <div class="search-wrapper">
           <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -502,16 +384,16 @@
           <input
             v-model="articleSearchQuery"
             type="text"
-            placeholder="搜索文章标题..."
+            placeholder="搜索文章标题…"
             class="search-input"
             @keyup.enter="loadArticles"
-          />
-          <button @click="loadArticles" class="btn-search">搜索</button>
+          >
+          <button class="btn-tool" @click="loadArticles">搜索</button>
         </div>
 
         <div v-if="articleLoading" class="chapters-loading">
-          <div class="spinner"></div>
-          <span>加载中...</span>
+          <div class="spinner" />
+          <span>加载中…</span>
         </div>
 
         <div v-else-if="articleList.length === 0" class="chapters-empty">
@@ -527,7 +409,7 @@
             @click="selectedArticle = article"
           >
             <div class="article-radio">
-              <div class="radio-circle"></div>
+              <div class="radio-circle" />
             </div>
             <div class="article-info">
               <span class="article-title">{{ article.title }}</span>
@@ -538,20 +420,20 @@
       </div>
 
       <template #footer>
-        <button @click="showImportModal = false" class="btn-cancel">取消</button>
-        <button @click="handleImportArticle" :disabled="!selectedArticle || chapterSubmitting" class="btn-submit">
-          {{ chapterSubmitting ? '导入中...' : '导入选中文章' }}
+        <button class="btn-cancel" @click="showImportModal = false">取消</button>
+        <button class="btn-submit" :disabled="!selectedArticle || chapterSubmitting" @click="handleImportArticle">
+          {{ chapterSubmitting ? '导入中…' : '导入选中文章' }}
         </button>
       </template>
     </UiAdminModal>
 
-    <!-- Delete Confirm -->
     <UiAdminConfirmDialog
       v-model="showDeleteConfirm"
       title="确认删除"
       message="确定要删除这个课程吗？此操作不可撤销。"
       confirm-text="删除"
       confirm-type="danger"
+      theme="paper"
       @confirm="confirmDelete"
     />
   </div>
@@ -570,12 +452,13 @@ const loading = ref(false)
 const currentPage = ref(1)
 const pageSize = 20
 const totalCount = ref(0)
-const totalPages = computed(() => Math.ceil(totalCount.value / pageSize))
+const totalPages = computed(() => Math.max(1, Math.ceil(totalCount.value / pageSize)))
 
 // Filters
 const searchQuery = ref('')
 const filterDifficulty = ref('')
 const filterStatus = ref('')
+const filterFeatured = ref(false)
 
 // Stats
 const publishedCount = computed(() => list.value.filter(i => i.status === 1).length)
@@ -587,17 +470,14 @@ const visiblePages = computed(() => {
   const pages: (number | string)[] = []
   const total = totalPages.value
   const current = currentPage.value
-
   if (total <= 7) {
     for (let i = 1; i <= total; i++) pages.push(i)
+  } else if (current <= 3) {
+    pages.push(1, 2, 3, 4, '...', total)
+  } else if (current >= total - 2) {
+    pages.push(1, '...', total - 3, total - 2, total - 1, total)
   } else {
-    if (current <= 3) {
-      pages.push(1, 2, 3, 4, '...', total)
-    } else if (current >= total - 2) {
-      pages.push(1, '...', total - 3, total - 2, total - 1, total)
-    } else {
-      pages.push(1, '...', current - 1, current, current + 1, '...', total)
-    }
+    pages.push(1, '...', current - 1, current, current + 1, '...', total)
   }
   return pages
 })
@@ -620,10 +500,8 @@ const formData = reactive<LearningPathFormData>({
   estimated_hours: 60,
   cover_image: '',
   is_featured: false,
-  sort_order: 0
+  sort_order: 0,
 })
-
-// For comma-separated inputs
 const learningGoalsInput = ref('')
 const targetAudienceInput = ref('')
 
@@ -644,7 +522,33 @@ const chapterFormData = reactive<ChapterFormData & { order_index?: number }>({
   external_links: [],
   estimated_hours: 1,
   is_free: false,
-  order_index: undefined
+  order_index: undefined,
+})
+
+// Import article modal
+const showImportModal = ref(false)
+const articleList = ref<any[]>([])
+const articleLoading = ref(false)
+const articleSearchQuery = ref('')
+const selectedArticle = ref<any>(null)
+
+// Chapter view modal
+const showChapterViewModal = ref(false)
+const viewingChapter = ref<any>(null)
+
+const chapterExternalLinks = computed(() => {
+  const raw = viewingChapter.value?.external_links
+  if (Array.isArray(raw)) return raw.filter(Boolean)
+  if (typeof raw === 'string' && raw.trim()) {
+    try {
+      const parsed = JSON.parse(raw)
+      if (Array.isArray(parsed)) return parsed.filter(Boolean)
+    } catch {
+      // fall through
+    }
+    return raw.split(/[\n,]/).map(s => s.trim()).filter(Boolean)
+  }
+  return []
 })
 
 // Delete
@@ -652,28 +556,6 @@ const showDeleteConfirm = ref(false)
 const deleteId = ref<number | null>(null)
 
 const iconOptions = ['📚', '🚀', '💻', '🎯', '⭐', '🔥', '💡', '🛠️', '📖', '🎓', '💪', '🌟', '🤖', '🎨', '📱', '🌐']
-
-const getIconBg = (icon: string) => {
-  const colors: Record<string, string> = {
-    '📚': 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-    '🚀': 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
-    '💻': 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
-    '🎯': 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
-    '⭐': 'linear-gradient(135deg, #fa709a 0%, #fee140 100%)',
-    '🔥': 'linear-gradient(135deg, #ff0844 0%, #ffb199 100%)',
-    '💡': 'linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)',
-    '🛠️': 'linear-gradient(135deg, #d299c2 0%, #fef9d7 100%)',
-    '📖': 'linear-gradient(135deg, #89f7fe 0%, #66a6ff 100%)',
-    '🎓': 'linear-gradient(135deg, #fddb92 0%, #d1fdff 100%)',
-    '💪': 'linear-gradient(135deg, #f83600 0%, #f9d423 100%)',
-    '🌟': 'linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%)',
-    '🤖': 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-    '🎨': 'linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%)',
-    '📱': 'linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%)',
-    '🌐': 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)'
-  }
-  return colors[icon] || 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
-}
 
 const getDifficultyText = (difficulty: string) => {
   const map: Record<string, string> = { beginner: '入门', intermediate: '进阶', advanced: '高级' }
@@ -685,6 +567,12 @@ const getContentTypeText = (type: string) => {
   return map[type] || type
 }
 
+const formatDate = (dateStr: string) => {
+  if (!dateStr) return '—'
+  const date = new Date(dateStr)
+  return date.toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' })
+}
+
 // Load list
 const loadList = async () => {
   loading.value = true
@@ -694,9 +582,9 @@ const loadList = async () => {
       pageSize,
       search: searchQuery.value || undefined,
       difficulty: filterDifficulty.value || undefined,
-      status: filterStatus.value !== '' ? Number(filterStatus.value) as any : undefined
+      status: filterStatus.value !== '' ? Number(filterStatus.value) as any : undefined,
+      is_featured: filterFeatured.value ? true : undefined,
     })
-    // API interceptor returns responseData.data for success (code 200), so response IS the data
     const result = response as any
     if (result?.list) {
       list.value = result.list || []
@@ -707,7 +595,7 @@ const loadList = async () => {
     }
   } catch (error: any) {
     console.error('[CoursesContent] Error loading list:', error)
-    toastError(error.message || '加载失败')
+    toastError(error?.message || '加载失败')
   } finally {
     loading.value = false
   }
@@ -718,15 +606,19 @@ const handleSearch = () => {
   loadList()
 }
 
-const clearSearch = () => {
-  searchQuery.value = ''
-  handleSearch()
-}
-
 const clearFilters = () => {
   searchQuery.value = ''
   filterDifficulty.value = ''
   filterStatus.value = ''
+  filterFeatured.value = false
+  handleSearch()
+}
+
+const onStatClick = (idx: number) => {
+  if (idx === 0) { filterStatus.value = ''; filterFeatured.value = false }
+  else if (idx === 1) { filterStatus.value = filterStatus.value === '1' ? '' : '1'; filterFeatured.value = false }
+  else if (idx === 2) { filterStatus.value = filterStatus.value === '0' ? '' : '0'; filterFeatured.value = false }
+  else if (idx === 3) { filterFeatured.value = !filterFeatured.value; filterStatus.value = '' }
   handleSearch()
 }
 
@@ -736,22 +628,9 @@ const goToPage = (page: number | string) => {
     loadList()
   }
 }
+const prevPage = () => { if (currentPage.value > 1) { currentPage.value--; loadList() } }
+const nextPage = () => { if (currentPage.value < totalPages.value) { currentPage.value++; loadList() } }
 
-const prevPage = () => {
-  if (currentPage.value > 1) {
-    currentPage.value--
-    loadList()
-  }
-}
-
-const nextPage = () => {
-  if (currentPage.value < totalPages.value) {
-    currentPage.value++
-    loadList()
-  }
-}
-
-// Open create modal
 const openCreateModal = () => {
   isEditing.value = false
   editingId.value = null
@@ -767,14 +646,13 @@ const openCreateModal = () => {
     estimated_days: 30,
     estimated_hours: 60,
     cover_image: '',
-    is_featured: false
+    is_featured: false,
   })
   learningGoalsInput.value = ''
   targetAudienceInput.value = ''
   showFormModal.value = true
 }
 
-// Open edit modal
 const openEditModal = (item: LearningPathListItem) => {
   isEditing.value = true
   editingId.value = item.id
@@ -790,21 +668,19 @@ const openEditModal = (item: LearningPathListItem) => {
     estimated_hours: item.estimated_hours || 60,
     cover_image: item.cover_image || '',
     is_featured: !!item.is_featured,
-    sort_order: item.sort_order || 0
+    sort_order: item.sort_order || 0,
   })
   learningGoalsInput.value = ''
   targetAudienceInput.value = ''
   showFormModal.value = true
 }
 
-// Submit form
 const handleSubmit = async () => {
   showValidation.value = true
   if (!formData.title.trim()) {
     toastError('请输入课程标题')
     return
   }
-
   if (learningGoalsInput.value) {
     formData.learning_goals = learningGoalsInput.value.split(',').map(s => s.trim()).filter(Boolean)
   }
@@ -824,46 +700,42 @@ const handleSubmit = async () => {
     showFormModal.value = false
     loadList()
   } catch (error: any) {
-    toastError(error.message || '操作失败')
+    toastError(error?.message || '操作失败')
   } finally {
     submitting.value = false
   }
 }
 
-// Publish
 const handlePublish = async (id: number) => {
   try {
     await adminApi.learningPath.publish(id)
     toastSuccess('发布成功')
     loadList()
   } catch (error: any) {
-    toastError(error.message || '发布失败')
+    toastError(error?.message || '发布失败')
   }
 }
 
-// Unpublish
 const handleUnpublish = async (id: number) => {
   try {
     await adminApi.learningPath.unpublish(id)
     toastSuccess('下架成功')
     loadList()
   } catch (error: any) {
-    toastError(error.message || '下架失败')
+    toastError(error?.message || '下架失败')
   }
 }
 
-// Toggle featured
 const handleToggleFeatured = async (item: LearningPathListItem) => {
   try {
     await adminApi.learningPath.setFeatured(item.id, !item.is_featured)
     toastSuccess(item.is_featured ? '已取消推荐' : '已设为推荐')
     loadList()
   } catch (error: any) {
-    toastError(error.message || '操作失败')
+    toastError(error?.message || '操作失败')
   }
 }
 
-// Delete
 const handleDelete = (id: number) => {
   deleteId.value = id
   showDeleteConfirm.value = true
@@ -876,7 +748,7 @@ const confirmDelete = async () => {
     toastSuccess('删除成功')
     loadList()
   } catch (error: any) {
-    toastError(error.message || '删除失败')
+    toastError(error?.message || '删除失败')
   } finally {
     deleteId.value = null
   }
@@ -895,10 +767,9 @@ const loadChapters = async (pathId: number) => {
   chaptersLoading.value = true
   try {
     const response = await adminApi.chapter.getListByPath(pathId)
-    // After interceptor response is already the data part
     chapters.value = Array.isArray(response) ? response : (response?.list || [])
   } catch (error: any) {
-    toastError(error.message || '加载章节失败')
+    toastError(error?.message || '加载章节失败')
   } finally {
     chaptersLoading.value = false
   }
@@ -914,7 +785,7 @@ const openAddChapter = () => {
     video_url: '',
     external_links: [],
     estimated_hours: 1,
-    is_free: false
+    is_free: false,
   })
   showChapterForm.value = true
 }
@@ -930,22 +801,29 @@ const openEditChapter = (chapter: PathChapterListItem) => {
     external_links: [],
     order_index: chapter.order_index,
     estimated_hours: chapter.estimated_hours,
-    is_free: Boolean(chapter.is_free)
+    is_free: Boolean(chapter.is_free),
   })
   showChapterForm.value = true
+}
+
+const openViewChapter = async (chapter: PathChapterListItem) => {
+  viewingChapter.value = chapter
+  showChapterViewModal.value = true
+  try {
+    const detail = await adminApi.chapter.getById(chapter.id)
+    const data = (detail as any)?.data || detail
+    if (data && data.id) {
+      viewingChapter.value = { ...chapter, ...data }
+    }
+  } catch (error: any) {
+    console.warn('[CoursesContent] Failed to load chapter detail, using list data', error)
+  }
 }
 
 const cancelChapterForm = () => {
   showChapterForm.value = false
   editingChapter.value = null
 }
-
-// Import Article Modal
-const showImportModal = ref(false)
-const articleList = ref<any[]>([])
-const articleLoading = ref(false)
-const articleSearchQuery = ref('')
-const selectedArticle = ref<any>(null)
 
 const openImportArticleModal = async () => {
   showImportModal.value = true
@@ -972,7 +850,6 @@ const handleImportArticle = async () => {
     toastError('请选择一篇文章')
     return
   }
-
   chapterSubmitting.value = true
   try {
     await adminApi.chapter.create(currentPath.value.id, {
@@ -983,16 +860,15 @@ const handleImportArticle = async () => {
       video_url: '',
       external_links: [],
       estimated_hours: 1,
-      is_free: false
+      is_free: false,
     })
-
     toastSuccess('文章已导入为章节')
     showImportModal.value = false
     selectedArticle.value = null
     await loadChapters(currentPath.value.id)
     loadList()
   } catch (error: any) {
-    toastError(error.message || '导入失败')
+    toastError(error?.message || '导入失败')
   } finally {
     chapterSubmitting.value = false
   }
@@ -1004,33 +880,23 @@ const handleSaveChapter = async () => {
     return
   }
   if (!currentPath.value) return
-
   chapterSubmitting.value = true
   try {
+    const payload = {
+      title: chapterFormData.title,
+      description: chapterFormData.description || '',
+      content_type: chapterFormData.content_type,
+      content: chapterFormData.content || '',
+      video_url: chapterFormData.video_url || '',
+      external_links: chapterFormData.external_links || [],
+      estimated_hours: chapterFormData.estimated_hours || 1,
+      is_free: Boolean(chapterFormData.is_free),
+    }
     if (editingChapter.value) {
-      await adminApi.chapter.update(editingChapter.value.id, {
-        title: chapterFormData.title,
-        description: chapterFormData.description || '',
-        content_type: chapterFormData.content_type,
-        content: chapterFormData.content || '',
-        video_url: chapterFormData.video_url || '',
-        external_links: chapterFormData.external_links || [],
-        order_index: chapterFormData.order_index,
-        estimated_hours: chapterFormData.estimated_hours || 1,
-        is_free: Boolean(chapterFormData.is_free)
-      })
+      await adminApi.chapter.update(editingChapter.value.id, { ...payload, order_index: chapterFormData.order_index })
       toastSuccess('章节已更新')
     } else {
-      await adminApi.chapter.create(currentPath.value.id, {
-        title: chapterFormData.title,
-        description: chapterFormData.description || '',
-        content_type: chapterFormData.content_type,
-        content: chapterFormData.content || '',
-        video_url: chapterFormData.video_url || '',
-        external_links: chapterFormData.external_links || [],
-        estimated_hours: chapterFormData.estimated_hours || 1,
-        is_free: Boolean(chapterFormData.is_free)
-      })
+      await adminApi.chapter.create(currentPath.value.id, payload)
       toastSuccess('章节已添加')
     }
     showChapterForm.value = false
@@ -1038,7 +904,7 @@ const handleSaveChapter = async () => {
     await loadChapters(currentPath.value.id)
     loadList()
   } catch (error: any) {
-    toastError(error.message || '保存失败')
+    toastError(error?.message || '保存失败')
   } finally {
     chapterSubmitting.value = false
   }
@@ -1054,1273 +920,429 @@ const handleDeleteChapter = async (id: number) => {
       loadList()
     }
   } catch (error: any) {
-    toastError(error.message || '删除失败')
+    toastError(error?.message || '删除章节失败')
   }
 }
 
-// Load data on mount
 onMounted(loadList)
 </script>
 
 <style scoped>
-/* CSS Variables - Simplified Theme */
-:root {
-  --bg-deep: #1a1a2e;
-  --bg-surface: #25253a;
-  --bg-elevated: #2f2f4a;
-  --border-subtle: rgba(255, 255, 255, 0.1);
-  --text-primary: #ffffff;
-  --text-secondary: #c0c0cc;
-  --text-muted: #c0c0cc;
-  --accent-gold: #f59e0b;
-  --accent-gold-light: #fbbf24;
-  --accent-green: #22c55e;
-  --accent-red: #ef4444;
-  --accent-blue: #06b6d4;
-  --accent-purple: #8b5cf6;
-  --accent-pink: #ec4899;
-}
-
-/* Section Container */
-.courses-content {
-  padding: 2rem;
+.courses-page {
   max-width: 1200px;
   margin: 0 auto;
+  padding: 0.5rem 0 2rem;
 }
 
-/* Section Header */
-.section-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1.5rem;
-}
-
-.header-left {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.section-title {
-  font-family: 'Bricolage Grotesque', system-ui, sans-serif;
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: #ffffff;
-  margin: 0;
-}
-
-.section-subtitle {
-  font-size: 0.875rem;
-  color: #c0c0cc;
-  margin: 0;
-}
-
-/* Create Button */
-.btn-create {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.875rem 1.5rem;
-  background: linear-gradient(135deg, #f59e0b 0%, #eab308 50%, #fbbf24 100%);
-  border: 2px solid rgba(255, 255, 255, 0.2);
-  border-radius: 12px;
-  color: #000;
-  font-size: 0.9375rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.25s ease;
-  box-shadow:
-    0 4px 16px rgba(245, 158, 11, 0.4),
-    0 0 24px rgba(245, 158, 11, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3);
-  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.2);
-}
-
-.btn-create svg {
-  width: 20px;
-  height: 20px;
-}
-
-.btn-create:hover {
-  transform: translateY(-3px);
-  box-shadow:
-    0 8px 24px rgba(245, 158, 11, 0.5),
-    0 0 32px rgba(245, 158, 11, 0.3),
-    inset 0 1px 0 rgba(255, 255, 255, 0.4);
-}
-
-/* Stats Section */
-.stats-section {
-  margin-bottom: 1.5rem;
-}
-
-.stats-grid {
+.cards-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: 1rem;
 }
 
-@media (max-width: 1024px) {
-  .stats-grid { grid-template-columns: repeat(2, 1fr); }
-}
-
-@media (max-width: 640px) {
-  .stats-grid { grid-template-columns: 1fr; }
-}
-
-.stat-card {
+/* Loading skeleton */
+.skeleton-card {
+  background: var(--paper-soft);
+  border: 1px solid var(--rule-soft);
+  border-top: 2px solid var(--ink);
+  border-radius: 4px;
+  padding: 1.125rem;
   display: flex;
   align-items: center;
-  gap: 1rem;
-  padding: 1.25rem;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 14px;
-  cursor: pointer;
-  transition: all 0.2s ease;
+  gap: 0.875rem;
 }
-
-.stat-card:hover {
-  background: rgba(255, 255, 255, 0.08);
-  transform: translateY(-2px);
-}
-
-.stat-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.skel-seal {
+  width: 2.75rem;
+  height: 2.75rem;
+  background: var(--rule-faint);
+  border-radius: 2px;
   flex-shrink: 0;
 }
-
-.stat-icon svg {
-  width: 22px;
-  height: 22px;
-  color: #fff;
-}
-
-.stat-total .stat-icon {
-  background: linear-gradient(135deg, var(--accent-purple) 0%, #a78bfa 100%);
-}
-
-.stat-published .stat-icon {
-  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-}
-
-.stat-draft .stat-icon {
-  background: linear-gradient(135deg, var(--accent-green) 0%, #38f9d7 100%);
-  opacity: 0.8;
-}
-
-.stat-featured .stat-icon {
-  background: linear-gradient(135deg, var(--accent-pink) 0%, #f472b6 100%);
-}
-
-.stat-content {
-  display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
-}
-
-.stat-value {
-  font-family: 'Bricolage Grotesque', system-ui, sans-serif;
-  font-size: 1.75rem;
-  font-weight: 700;
-  color: #ffffff;
-  line-height: 1;
-}
-
-.stat-label {
-  font-size: 0.875rem;
-  color: #c0c0cc;
-}
-
-/* Filters Section */
-.filters-section {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  margin-bottom: 1.5rem;
-  padding: 1rem 1.25rem;
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 14px;
-}
-
-.search-container {
-  flex: 1;
-  max-width: 320px;
-}
-
-.search-box {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.search-icon {
-  position: absolute;
-  left: 0.875rem;
-  width: 16px;
-  height: 16px;
-  color: var(--text-muted);
-  pointer-events: none;
-}
-
-.search-input {
-  width: 100%;
-  padding: 0.75rem 0.875rem 0.75rem 2.5rem;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
-  color: #ffffff;
-  font-size: 0.875rem;
-  transition: all 0.2s ease;
-}
-
-.search-input::placeholder {
-  color: #808090;
-}
-
-.search-input:focus {
-  outline: none;
-  border-color: var(--accent-gold);
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.search-clear {
-  position: absolute;
-  right: 0.5rem;
-  background: none;
-  border: none;
-  padding: 0.25rem;
-  cursor: pointer;
-  color: #808090;
-}
-
-.search-clear:hover {
-  color: #ffffff;
-}
-
-.search-clear svg {
-  width: 16px;
-  height: 16px;
-}
-
-.filter-group {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.filter-select {
-  padding: 0.75rem 2rem 0.75rem 0.875rem;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
-  color: #ffffff;
-  font-size: 0.875rem;
-  cursor: pointer;
-  appearance: none;
-  -webkit-appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23c0c0cc' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.75rem center;
-  transition: all 0.2s ease;
-}
-
-.filter-select:hover {
-  border-color: rgba(255, 255, 255, 0.15);
-}
-
-.filter-select:focus {
-  outline: none;
-  border-color: var(--accent-gold);
-  background-color: rgba(255, 255, 255, 0.08);
-}
-
-.filter-select option,
-.filter-select optgroup {
-  background: #25253a;
-  color: #ffffff;
-}
-
-.btn-filter-apply {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.75rem 1rem;
-  background: linear-gradient(135deg, #eab308 0%, #f59e0b 100%);
-  border: none;
-  border-radius: 10px;
-  color: #000;
-  font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.btn-filter-apply svg {
-  width: 14px;
-  height: 14px;
-}
-
-.btn-filter-apply:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(234, 179, 8, 0.3);
-}
-
-.btn-filter-clear {
-  padding: 0.75rem 1rem;
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
-  color: #c0c0cc;
-  font-size: 0.875rem;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.btn-filter-clear:hover {
-  background: rgba(255, 255, 255, 0.03);
-  border-color: rgba(255, 255, 255, 0.15);
-  color: #ffffff;
-}
-
-/* Courses Grid */
-.courses-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 1rem;
-}
-
-.course-card {
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 14px;
-  overflow: hidden;
-  transition: all 0.2s ease;
-  animation: fadeInUp 0.3s ease forwards;
-  opacity: 0;
-}
-
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.course-card:hover {
-  background: rgba(255, 255, 255, 0.04);
-  border-color: rgba(255, 255, 255, 0.1);
-  transform: translateY(-2px);
-}
-
-.card-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  padding: 1.25rem 1.25rem 0;
-}
-
-.card-icon {
-  width: 48px;
-  height: 48px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 12px;
-  font-size: 1.5rem;
-}
-
-.card-badges {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-  align-items: flex-end;
-}
-
-.badge-featured {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.25rem 0.5rem;
-  background: rgba(234, 179, 8, 0.15);
-  border: 1px solid rgba(234, 179, 8, 0.3);
-  border-radius: 6px;
-  color: var(--accent-gold);
-  font-size: 0.7rem;
-  font-weight: 600;
-}
-
-.badge-featured svg {
-  width: 10px;
-  height: 10px;
-}
-
-.badge-status {
-  padding: 0.25rem 0.625rem;
-  border-radius: 6px;
-  font-size: 0.75rem;
-  font-weight: 500;
-}
-
-.badge-status.published {
-  background: rgba(34, 197, 94, 0.15);
-  color: #22c55e;
-}
-
-.badge-status.draft {
-  background: rgba(255, 255, 255, 0.08);
-  color: #c0c0cc;
-}
-
-.card-body {
-  padding: 1rem 1.25rem;
-}
-
-.card-title {
-  font-size: 1rem;
-  font-weight: 600;
-  color: #ffffff;
-  margin: 0 0 0.375rem 0;
-}
-
-.card-desc {
-  font-size: 0.8125rem;
-  color: #c0c0cc;
-  margin: 0 0 0.875rem 0;
-  line-height: 1.5;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.card-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.meta-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.375rem 0.75rem;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 6px;
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: #c0c0cc;
-}
-
-.meta-item svg {
-  width: 14px;
-  height: 14px;
-}
-
-.meta-item.difficulty.beginner {
-  background: rgba(34, 197, 94, 0.1);
-  color: #22c55e;
-}
-
-.meta-item.difficulty.intermediate {
-  background: rgba(234, 179, 8, 0.1);
-  color: var(--accent-gold);
-}
-
-.meta-item.difficulty.advanced {
-  background: rgba(239, 68, 68, 0.1);
-  color: var(--accent-red);
-}
-
-.card-footer {
-  padding: 0.875rem 1.25rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.card-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-}
-
-.action-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 8px;
-  color: #c0c0cc;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.action-btn svg {
-  width: 16px;
-  height: 16px;
-}
-
-.action-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: #ffffff;
-}
-
-.action-publish:hover {
-  background: rgba(34, 197, 94, 0.15);
-  border-color: rgba(34, 197, 94, 0.3);
-  color: #22c55e;
-}
-
-.action-unpublish:hover {
-  background: rgba(234, 179, 8, 0.15);
-  border-color: rgba(234, 179, 8, 0.3);
-  color: var(--accent-gold);
-}
-
-.action-feature:hover {
-  background: rgba(236, 72, 153, 0.15);
-  border-color: rgba(236, 72, 153, 0.3);
-  color: #ec4899;
-}
-
-.action-feature.active {
-  background: rgba(236, 72, 153, 0.2);
-  border-color: #ec4899;
-  color: #ec4899;
-}
-
-.action-chapters:hover {
-  background: rgba(79, 172, 254, 0.15);
-  border-color: rgba(79, 172, 254, 0.3);
-  color: #4facfe;
-}
-
-.action-edit:hover {
-  background: rgba(234, 179, 8, 0.15);
-  border-color: rgba(234, 179, 8, 0.3);
-  color: var(--accent-gold);
-}
-
-.action-delete:hover {
-  background: rgba(239, 68, 68, 0.15);
-  border-color: rgba(239, 68, 68, 0.3);
-  color: var(--accent-red);
-}
-
-/* Loading State */
-.loading-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 1rem;
-}
-
-.skeleton-card {
-  display: flex;
-  align-items: flex-start;
-  gap: 1rem;
-  padding: 1.25rem;
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 14px;
-}
-
-.skeleton-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  background: linear-gradient(90deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.03) 100%);
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
-}
-
-.skeleton-content {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding-top: 0.25rem;
-}
-
-.skeleton-line {
-  height: 10px;
-  background: linear-gradient(90deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.03) 100%);
-  background-size: 200% 100%;
-  border-radius: 5px;
-  animation: shimmer 1.5s infinite;
-}
-
-.skeleton-line.long { width: 80%; }
-.skeleton-line.short { width: 50%; }
-
-@keyframes shimmer {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
-}
-
-/* Empty State */
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 4rem 2rem;
-  text-align: center;
-}
-
-.empty-illustration {
-  width: 80px;
-  height: 80px;
-  margin-bottom: 1.5rem;
-  color: var(--text-muted);
-}
-
-.empty-illustration svg {
-  width: 100%;
-  height: 100%;
-}
-
-.empty-title {
-  font-size: 1.125rem;
-  font-weight: 600;
-  color: var(--text-primary);
-  margin: 0 0 0.375rem 0;
-}
-
-.empty-hint {
-  font-size: 0.875rem;
-  color: var(--text-secondary);
-  margin: 0 0 1.5rem 0;
-}
-
-.btn-empty-create {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.75rem 1.25rem;
-  background: linear-gradient(135deg, var(--accent-gold) 0%, var(--accent-gold-light) 100%);
-  border: none;
-  border-radius: 10px;
-  color: #000;
-  font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.btn-empty-create svg {
-  width: 16px;
-  height: 16px;
-}
-
-.btn-empty-create:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(234, 179, 8, 0.3);
-}
-
-/* Pagination */
-.pagination-section {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 1.5rem;
-  padding: 1rem 1.25rem;
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 14px;
-}
-
-.pagination-info {
-  font-size: 0.8125rem;
-  color: var(--text-secondary);
-}
-
-.pagination-controls {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-}
-
-.page-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 8px;
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.page-btn svg {
-  width: 16px;
-  height: 16px;
-}
-
-.page-btn:not(:disabled):hover {
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--text-primary);
-}
-
-.page-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.page-numbers {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-.page-number {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 32px;
-  height: 32px;
-  padding: 0 0.5rem;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 6px;
-  color: var(--text-secondary);
-  font-size: 0.8125rem;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.page-number:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--text-primary);
-}
-
-.page-number.active {
-  background: linear-gradient(135deg, var(--accent-gold) 0%, var(--accent-gold-light) 100%);
-  border-color: var(--accent-gold);
-  color: #000;
-  font-weight: 600;
-}
-
-.page-number.ellipsis {
-  cursor: default;
-  border: none;
-  background: transparent;
-}
-
-/* Modal Styles */
+.skel-body { flex: 1; display: flex; flex-direction: column; gap: 0.5rem; }
+.skel-line {
+  height: 0.75rem;
+  background: var(--rule-faint);
+  border-radius: 2px;
+}
+.skel-line.long  { width: 70%; }
+.skel-line.short { width: 40%; }
+
+/* Form */
 .form-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.875rem;
+  gap: 1rem 1.25rem;
 }
-
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-}
-
-.form-group.full-width {
-  grid-column: 1 / -1;
-}
-
+.form-group { display: flex; flex-direction: column; gap: 0.375rem; }
+.form-group.full-width { grid-column: 1 / -1; }
 .form-label {
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ink-mute);
 }
-
-.required {
-  color: var(--accent-red);
-}
-
+.required { color: var(--vermillion); }
 .form-input,
 .form-select,
 .form-textarea {
-  padding: 0.75rem 1rem;
-  background: rgba(0, 0, 0, 0.3);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 10px;
-  color: #ffffff;
-  font-size: 0.9375rem;
-  transition: all 0.2s ease;
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--ink);
+  background: var(--paper-soft);
+  border: 1px solid var(--rule-soft);
+  border-radius: 3px;
+  transition: all 160ms ease;
 }
-
-.form-input::placeholder,
-.form-textarea::placeholder {
-  color: #6b7280;
-}
-
+.form-textarea { resize: vertical; min-height: 5rem; line-height: 1.5; }
 .form-input:focus,
 .form-select:focus,
 .form-textarea:focus {
   outline: none;
-  border-color: #f59e0b;
-  background: rgba(245, 158, 11, 0.08);
-  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px var(--ink-faint);
 }
+.form-input.input-error { border-color: var(--vermillion); }
+.checkbox { margin-right: 0.375rem; vertical-align: middle; }
 
-.input-error,
-.input-error:focus {
-  border-color: #ef4444 !important;
-  background: rgba(239, 68, 68, 0.08) !important;
-  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15) !important;
-}
-
-.form-select {
-  appearance: none;
-  -webkit-appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238b8b95' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.625rem center;
-  padding-right: 2rem;
-  cursor: pointer;
-}
-
-.form-select option,
-.form-select optgroup {
-  background: #1a1a2e;
-  color: #ffffff;
-}
-
-.form-textarea {
-  resize: vertical;
-  min-height: 70px;
-}
-
+/* Icon picker */
 .icon-picker {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.375rem;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 0.25rem;
 }
-
 .icon-option {
-  width: 34px;
-  height: 34px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  padding: 0.375rem;
   font-size: 1.125rem;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 6px;
+  background: var(--paper-soft);
+  border: 1px solid var(--rule-soft);
+  border-radius: 3px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 160ms ease;
 }
+.icon-option:hover { border-color: var(--ink-mute); }
+.icon-option.selected { background: var(--paper); border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
 
-.icon-option:hover {
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.icon-option.selected {
-  border-color: var(--accent-gold);
-  background: rgba(234, 179, 8, 0.15);
-}
-
-.btn-cancel {
-  padding: 0.75rem 1.5rem;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 10px;
-  color: #c0c0cc;
-  font-size: 0.9375rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.btn-cancel:hover {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.25);
-  color: #ffffff;
-}
-
-.btn-submit {
-  padding: 0.75rem 1.5rem;
-  background: linear-gradient(135deg, #f59e0b 0%, #eab308 50%, #fbbf24 100%);
-  border: 2px solid rgba(255, 255, 255, 0.2);
-  border-radius: 10px;
-  color: #000;
-  font-size: 0.9375rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.25s ease;
-  box-shadow:
-    0 4px 16px rgba(245, 158, 11, 0.4),
-    0 0 24px rgba(245, 158, 11, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3);
-  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.2);
-}
-
-.btn-submit:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow:
-    0 8px 24px rgba(245, 158, 11, 0.5),
-    0 0 32px rgba(245, 158, 11, 0.3),
-    inset 0 1px 0 rgba(255, 255, 255, 0.4);
-}
-
-.btn-submit:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-/* Chapters Panel */
-.chapters-panel {
-  max-height: 350px;
-  overflow-y: auto;
-}
-
+/* Chapters */
+.chapters-panel { display: flex; flex-direction: column; gap: 1rem; }
 .chapters-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--rule-soft);
 }
-
-.chapters-count {
-  font-size: 0.8125rem;
-  color: var(--text-secondary);
-}
-
-.btn-add-chapter,
-.btn-import-article {
-  display: flex;
+.chapters-count { font-size: 0.875rem; color: var(--ink-mute); }
+.chapters-toolbar { display: flex; gap: 0.5rem; }
+.btn-tool {
+  display: inline-flex;
   align-items: center;
   gap: 0.375rem;
-  padding: 0.5rem 0.875rem;
-  border-radius: 8px;
-  font-size: 0.8125rem;
-  font-weight: 500;
+  padding: 0.375rem 0.75rem;
+  font: inherit;
+  font-size: 0.75rem;
+  color: var(--ink);
+  background: var(--paper-soft);
+  border: 1px solid var(--rule-soft);
+  border-radius: 3px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 160ms ease;
 }
-
-.btn-add-chapter {
-  background: rgba(34, 197, 94, 0.1);
-  border: 1px solid rgba(34, 197, 94, 0.2);
-  color: var(--accent-green);
-}
-
-.btn-add-chapter:hover {
-  background: rgba(34, 197, 94, 0.15);
-}
-
-.btn-add-chapter svg,
-.btn-import-article svg {
-  width: 14px;
-  height: 14px;
-}
-
-.btn-import-article {
-  background: rgba(79, 172, 254, 0.1);
-  border: 1px solid rgba(79, 172, 254, 0.2);
-  color: #4facfe;
-}
-
-.btn-import-article:hover {
-  background: rgba(79, 172, 254, 0.15);
-}
+.btn-tool svg { width: 13px; height: 13px; }
+.btn-tool:hover { border-color: var(--ink); }
+.btn-tool--primary { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+.btn-tool--primary:hover { background: var(--vermillion); border-color: var(--vermillion); }
 
 .chapters-loading {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  padding: 2.5rem;
-  color: var(--text-secondary);
+  gap: 0.625rem;
+  padding: 2rem;
+  color: var(--ink-mute);
 }
-
-.spinner {
-  width: 18px;
-  height: 18px;
-  border: 2px solid rgba(255, 255, 255, 0.1);
-  border-top-color: var(--accent-gold);
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 .chapters-empty {
-  padding: 2.5rem;
+  padding: 2rem;
   text-align: center;
-  color: var(--text-secondary);
+  color: var(--ink-mute);
+  font-size: 0.875rem;
 }
-
-.chapters-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
+.spinner {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid var(--rule-soft);
+  border-top-color: var(--ink);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
 }
+@keyframes spin { to { transform: rotate(360deg); } }
 
+.chapters-list { display: flex; flex-direction: column; gap: 0.5rem; }
 .chapter-item {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.75rem;
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 10px;
-  transition: all 0.15s ease;
+  padding: 0.625rem 0.875rem;
+  background: var(--paper-soft);
+  border: 1px solid var(--rule-soft);
+  border-radius: 3px;
 }
-
-.chapter-item:hover {
-  background: rgba(255, 255, 255, 0.04);
-}
-
 .chapter-order {
-  width: 26px;
-  height: 26px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--text-secondary);
-  font-size: 0.75rem;
-  font-weight: 600;
+  width: 1.75rem;
+  height: 1.75rem;
   display: flex;
   align-items: center;
   justify-content: center;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: 'Noto Serif SC', serif;
+  font-size: 0.875rem;
+  font-weight: 700;
+  border-radius: 2px;
   flex-shrink: 0;
 }
+.chapter-info { flex: 1; display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; }
+.chapter-title { font-size: 0.875rem; font-weight: 600; color: var(--ink); }
+.chapter-desc {
+  font-size: 0.75rem;
+  color: var(--ink-mute);
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chapter-meta { font-size: 0.75rem; color: var(--ink-mute); }
+.chapter-actions { display: flex; gap: 0.25rem; }
 
-.chapter-info {
-  flex: 1;
+/* Chapter view modal */
+.chapter-view { display: flex; flex-direction: column; gap: 1rem; }
+.chapter-view-meta {
   display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
-  min-width: 0;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--rule-soft);
 }
-
-.chapter-title {
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--text-primary);
-}
-
-.chapter-meta {
-  font-size: 0.7rem;
-  color: var(--text-secondary);
-}
-
-.chapter-actions {
-  display: flex;
-  gap: 0.25rem;
-}
-
-.btn-icon-action {
-  display: flex;
+.chapter-view-type {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  background: rgba(255, 255, 255, 0.04);
-  border: none;
-  border-radius: 6px;
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: all 0.15s ease;
+  padding: 0.25rem 0.625rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--paper);
+  background: var(--ink);
+  border-radius: 2px;
+  text-transform: uppercase;
 }
-
-.btn-icon-action svg {
-  width: 12px;
-  height: 12px;
+.chapter-view-type[data-type="video"]   { background: var(--indigo); }
+.chapter-view-type[data-type="article"]  { background: var(--ink); }
+.chapter-view-type[data-type="practice"] { background: var(--ochre); }
+.chapter-view-type[data-type="external"] { background: var(--moss); }
+.chapter-view-stat {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.625rem;
+  font-size: 0.75rem;
+  color: var(--ink-mute);
+  background: var(--paper-soft);
+  border: 1px solid var(--rule-soft);
+  border-radius: 2px;
 }
-
-.btn-icon-action:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--text-primary);
+.chapter-view-stat.is-free { color: var(--moss); border-color: var(--moss); background: rgba(74, 124, 89, 0.06); }
+.chapter-view-stat.is-paid { color: var(--vermillion); border-color: var(--vermillion); background: rgba(181, 32, 42, 0.06); }
+.chapter-view-section { display: flex; flex-direction: column; gap: 0.5rem; }
+.chapter-view-label {
+  margin: 0;
+  font-family: 'Noto Serif SC', serif;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ink-mute);
+  text-transform: uppercase;
+  border-left: 2px solid var(--ink);
+  padding-left: 0.5rem;
 }
-
-.btn-icon-action.btn-delete:hover {
-  background: rgba(239, 68, 68, 0.15);
-  color: var(--accent-red);
+.chapter-view-desc {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--ink);
+  padding: 0.5rem 0.75rem;
+  background: var(--paper-soft);
+  border-radius: 3px;
+}
+.chapter-view-content {
+  font-size: 0.875rem;
+  line-height: 1.7;
+  color: var(--ink);
+  padding: 0.875rem 1rem;
+  background: var(--paper-soft);
+  border: 1px solid var(--rule-soft);
+  border-radius: 3px;
+  max-height: 400px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.chapter-view-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+  color: var(--indigo);
+  word-break: break-all;
+  padding: 0.5rem 0.75rem;
+  background: var(--paper-soft);
+  border: 1px solid var(--rule-soft);
+  border-radius: 3px;
+  text-decoration: none;
+}
+.chapter-view-link:hover { border-color: var(--indigo); background: rgba(60, 76, 113, 0.06); }
+.chapter-view-link svg { width: 12px; height: 12px; flex-shrink: 0; }
+.chapter-view-links { margin: 0; padding-left: 1.125rem; display: flex; flex-direction: column; gap: 0.25rem; }
+.chapter-view-links a { font-size: 0.8125rem; color: var(--indigo); word-break: break-all; }
+.chapter-view-empty {
+  padding: 1rem;
+  font-size: 0.8125rem;
+  color: var(--ink-mute);
+  text-align: center;
+  background: var(--paper-soft);
+  border: 1px dashed var(--rule-soft);
+  border-radius: 3px;
 }
 
 .chapter-form {
-  margin-top: 1.25rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  margin-top: 1rem;
+  padding: 1rem;
+  background: var(--paper-soft);
+  border: 1px solid var(--rule-soft);
+  border-top: 2px solid var(--ink);
+  border-radius: 3px;
 }
-
 .chapter-form-title {
+  margin: 0 0 0.75rem;
+  font-family: 'Noto Serif SC', serif;
   font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--text-primary);
-  margin: 0 0 0.875rem 0;
+  font-weight: 700;
+  color: var(--ink);
 }
-
 .chapter-form-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 0.5rem;
-  margin-top: 0.875rem;
+  margin-top: 0.75rem;
 }
 
-.checkbox {
-  margin-right: 0.375rem;
-  accent-color: var(--accent-gold);
-}
-
-/* Import Modal */
+/* Import article */
+.import-articles-panel { display: flex; flex-direction: column; gap: 0.75rem; }
 .search-wrapper {
   position: relative;
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  margin-bottom: 1rem;
 }
-
 .search-wrapper .search-icon {
   position: absolute;
-  left: 0.875rem;
+  left: 0.75rem;
   width: 14px;
   height: 14px;
-  color: var(--text-muted);
+  color: var(--ink-mute);
+  pointer-events: none;
 }
-
 .search-wrapper .search-input {
   flex: 1;
-  padding: 0.625rem 0.875rem 0.625rem 2.5rem;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
-  color: var(--text-primary);
-  font-size: 0.8125rem;
+  padding: 0.5rem 0.75rem 0.5rem 2.25rem;
+  font: inherit;
+  font-size: 0.875rem;
+  background: var(--paper-soft);
+  border: 1px solid var(--rule-soft);
+  border-radius: 3px;
 }
-
-.search-wrapper .btn-search {
-  padding: 0.625rem 0.875rem;
-  background: linear-gradient(135deg, var(--accent-gold) 0%, var(--accent-gold-light) 100%);
-  border: none;
-  border-radius: 10px;
-  color: #000;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  cursor: pointer;
+.search-wrapper .search-input:focus {
+  outline: none;
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px var(--ink-faint);
 }
-
-.import-articles-panel {
-  max-height: 400px;
-  overflow-y: auto;
-}
-
-.articles-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-}
-
+.articles-list { display: flex; flex-direction: column; gap: 0.375rem; max-height: 360px; overflow-y: auto; }
 .article-item {
   display: flex;
   align-items: flex-start;
-  gap: 0.75rem;
-  padding: 0.875rem;
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 10px;
+  gap: 0.625rem;
+  padding: 0.625rem 0.875rem;
+  background: var(--paper-soft);
+  border: 1px solid var(--rule-soft);
+  border-radius: 3px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 160ms ease;
 }
-
-.article-item:hover {
-  background: rgba(255, 255, 255, 0.04);
-}
-
-.article-item.selected {
-  background: rgba(79, 172, 254, 0.08);
-  border-color: rgba(79, 172, 254, 0.3);
-}
-
+.article-item:hover { border-color: var(--ink-mute); }
+.article-item.selected { background: var(--paper); border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
 .article-radio {
-  flex-shrink: 0;
-  padding-top: 0.125rem;
-}
-
-.radio-circle {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.2);
-  transition: all 0.15s ease;
-}
-
-.article-item.selected .radio-circle {
-  border-color: #4facfe;
-  background: #4facfe;
-  box-shadow: inset 0 0 0 3px var(--bg-elevated);
-}
-
-.article-info {
-  flex: 1;
+  width: 1rem;
+  height: 1rem;
   display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
-  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ink-mute);
+  border-radius: 50%;
+  margin-top: 0.125rem;
+  flex-shrink: 0;
 }
+.article-item.selected .article-radio { border-color: var(--ink); }
+.article-item.selected .radio-circle { background: var(--ink); transform: scale(0.5); }
+.radio-circle { width: 100%; height: 100%; border-radius: 50%; }
+.article-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.125rem; }
+.article-title { font-size: 0.875rem; font-weight: 600; color: var(--ink); }
+.article-summary { font-size: 0.75rem; color: var(--ink-mute); line-height: 1.4; }
 
-.article-title {
+/* Buttons */
+.btn-cancel {
+  padding: 0.5rem 1rem;
+  font: inherit;
   font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--text-primary);
+  color: var(--ink-mute);
+  background: transparent;
+  border: 1px solid var(--rule-soft);
+  border-radius: 3px;
+  cursor: pointer;
+  margin-right: 0.5rem;
 }
-
-.article-summary {
-  font-size: 0.7rem;
-  color: var(--text-secondary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+.btn-cancel:hover { color: var(--ink); border-color: var(--ink); }
+.btn-submit {
+  padding: 0.5rem 1.25rem;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--paper);
+  background: var(--ink);
+  border: 1px solid var(--ink);
+  border-radius: 3px;
+  cursor: pointer;
 }
+.btn-submit:hover:not(:disabled) { background: var(--vermillion); border-color: var(--vermillion); }
+.btn-submit:disabled { opacity: 0.5; cursor: not-allowed; }
 
-/* Responsive */
-@media (max-width: 768px) {
-  .courses-content {
-    padding: 1.5rem;
-  }
-
-  .section-header {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .stats-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .filters-section {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .search-container {
-    max-width: none;
-  }
-
-  .courses-grid {
-    grid-template-columns: 1fr;
-  }
+/* Action buttons (inside AdminDataCard footer slot) */
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  color: var(--ink-mute);
+  cursor: pointer;
+  transition: all 160ms ease;
 }
+.action-btn svg { width: 15px; height: 15px; }
+.action-btn:hover { background: var(--paper-soft); border-color: var(--rule-soft); color: var(--ink); }
+.action-btn--star:hover    { color: var(--vermillion); border-color: var(--vermillion); }
+.action-btn--featured     { color: var(--vermillion); }
+.action-btn--featured:hover { background: rgba(181, 32, 42, 0.08); }
+.action-btn--approve:hover { background: rgba(74, 124, 89, 0.1); border-color: var(--moss); color: var(--moss); }
+.action-btn--warn:hover    { background: rgba(184, 134, 56, 0.1); border-color: var(--ochre); color: var(--ochre); }
+.action-btn--danger:hover  { background: rgba(181, 32, 42, 0.08); border-color: var(--vermillion); color: var(--vermillion); }
 </style>

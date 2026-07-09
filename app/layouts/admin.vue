@@ -1,24 +1,42 @@
 <script setup lang="ts">
-definePageMeta({
-  middleware: 'admin-auth'
+import { computed, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
+import { useAdminStats } from '~/app/composables/useAdminStats'
+
+// 路由 → 侧栏 key 的映射
+// /admin/tools/123 与 /admin/tools 都映射到 'tools'；course-import 是独立 key
+const routeToKey: Array<{ prefix: string; key: string }> = [
+  { prefix: '/admin/dashboard',     key: 'dashboard' },
+  { prefix: '/admin/courses',       key: 'courses' },
+  { prefix: '/admin/tools',         key: 'tools' },
+  { prefix: '/admin/articles',      key: 'articles' },
+  { prefix: '/admin/professions',   key: 'professions' },
+  { prefix: '/admin/users',         key: 'users' },
+  { prefix: '/admin/learning-paths', key: 'courses' }, // 高级课程管理归在「课 程」下
+  { prefix: '/admin/course-import', key: 'course-import' },
+]
+
+const route = useRoute()
+const { pending, refresh } = useAdminStats()
+
+const activeKey = computed(() => {
+  for (const m of routeToKey) {
+    if (route.path === m.prefix || route.path.startsWith(m.prefix + '/')) {
+      return m.key
+    }
+  }
+  return 'dashboard'
 })
 
-const activeMenu = ref('dashboard')
-const pendingToolsCount = ref(0)
-const pendingArticlesCount = ref(0)
-
-function handleNavigate(key: string) {
-  activeMenu.value = key
-}
+onMounted(refresh)
 </script>
 
 <template>
   <div class="admin-shell">
     <AdminSidebar
-      :active-key="activeMenu"
-      :pending-tools="pendingToolsCount"
-      :pending-articles="pendingArticlesCount"
-      @navigate="handleNavigate"
+      :active-key="activeKey"
+      :pending-tools="pending.tools"
+      :pending-articles="pending.articles"
     />
     <main class="admin-main">
       <div class="broadsheet">

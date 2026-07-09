@@ -4,25 +4,31 @@
       <div
         v-if="modelValue"
         class="modal-overlay"
+        :class="`modal-overlay--${theme}`"
         @click.self="handleClose"
       >
         <Transition name="modal-scale" appear>
-          <div class="modal-container" v-if="modelValue" :style="{ maxWidth: sizeClasses[size] }">
+          <div
+            class="modal-container"
+            :class="`modal-container--${theme}`"
+            v-if="modelValue"
+            :style="{ maxWidth: sizeClasses[size] }"
+          >
             <!-- Header -->
-            <div class="modal-header">
-              <h3 class="modal-title">{{ title }}</h3>
-              <button @click="handleClose" class="modal-close">
+            <div class="modal-header" :class="`modal-header--${theme}`">
+              <h3 class="modal-title" :class="`modal-title--${theme}`">{{ title }}</h3>
+              <button @click="handleClose" class="modal-close" :class="`modal-close--${theme}`">
                 <span>&times;</span>
               </button>
             </div>
 
             <!-- Body -->
-            <div class="modal-body">
+            <div class="modal-body" :class="`modal-body--${theme}`">
               <slot />
             </div>
 
             <!-- Footer -->
-            <div v-if="$slots.footer" class="modal-footer">
+            <div v-if="$slots.footer" class="modal-footer" :class="`modal-footer--${theme}`">
               <slot name="footer" />
             </div>
           </div>
@@ -37,8 +43,10 @@ const props = withDefaults(defineProps<{
   modelValue: boolean
   title: string
   size?: 'sm' | 'md' | 'lg' | 'xl'
+  theme?: 'dark' | 'paper'
 }>(), {
-  size: 'md'
+  size: 'md',
+  theme: 'dark'
 })
 
 const emit = defineEmits<{
@@ -66,19 +74,36 @@ const sizeClasses = {
   align-items: center;
   justify-content: center;
   padding: 1rem;
+}
+.modal-overlay--dark {
   background: rgba(0, 0, 0, 0.7);
   backdrop-filter: blur(2px);
+}
+.modal-overlay--paper {
+  background: rgba(28, 26, 22, 0.45);
+  backdrop-filter: blur(3px);
 }
 
 .modal-container {
   width: 100%;
   max-width: 520px;
   max-height: 85vh;
+  overflow: hidden;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+}
+.modal-container--dark {
   background: #1a1a2e;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 12px;
-  overflow: hidden;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+}
+.modal-container--paper {
+  background: var(--paper, #f7f2e7);
+  color: var(--ink, #1c1a16);
+  border: 1px solid var(--rule-soft, #d9d0bc);
+  border-top: 2px solid var(--ink, #1c1a16);
+  border-radius: 4px;
+  font-family: 'Noto Serif SC', 'Source Han Serif SC', serif;
+  box-shadow: 0 8px 24px rgba(28, 26, 22, 0.18);
 }
 
 /* Header */
@@ -87,15 +112,30 @@ const sizeClasses = {
   align-items: center;
   justify-content: space-between;
   padding: 1rem 1.25rem;
+}
+.modal-header--dark {
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.modal-header--paper {
+  border-bottom: 1px solid var(--rule-soft, #d9d0bc);
+  background: var(--paper-soft, #efe8d6);
 }
 
 .modal-title {
-  font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+  margin: 0;
   font-size: 1rem;
   font-weight: 600;
+}
+.modal-title--dark {
+  font-family: 'Bricolage Grotesque', system-ui, sans-serif;
   color: #ffffff;
-  margin: 0;
+}
+.modal-title--paper {
+  font-family: 'Noto Serif SC', 'Source Han Serif SC', serif;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--ink, #1c1a16);
 }
 
 .modal-close {
@@ -104,19 +144,33 @@ const sizeClasses = {
   justify-content: center;
   width: 28px;
   height: 28px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 6px;
-  color: #c0c0cc;
   font-size: 1rem;
   cursor: pointer;
   transition: all 0.15s ease;
 }
-
-.modal-close:hover {
+.modal-close--dark {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 6px;
+  color: #c0c0cc;
+}
+.modal-close--dark:hover {
   background: rgba(239, 68, 68, 0.15);
   border-color: rgba(239, 68, 68, 0.3);
   color: #ef4444;
+}
+.modal-close--paper {
+  background: transparent;
+  border: 1px solid var(--rule-soft, #d9d0bc);
+  border-radius: 3px;
+  color: var(--ink-mute, #6b6657);
+  font-size: 1.125rem;
+  line-height: 1;
+}
+.modal-close--paper:hover {
+  background: var(--vermillion, #b5202a);
+  border-color: var(--vermillion, #b5202a);
+  color: var(--paper, #f7f2e7);
 }
 
 /* Body */
@@ -125,6 +179,9 @@ const sizeClasses = {
   overflow-y: auto;
   max-height: calc(85vh - 120px);
 }
+.modal-body--paper {
+  color: var(--ink, #1c1a16);
+}
 
 /* Footer */
 .modal-footer {
@@ -132,8 +189,14 @@ const sizeClasses = {
   justify-content: flex-end;
   gap: 0.75rem;
   padding: 0.875rem 1.25rem;
+}
+.modal-footer--dark {
   background: rgba(0, 0, 0, 0.2);
   border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+.modal-footer--paper {
+  background: var(--paper-soft, #efe8d6);
+  border-top: 1px solid var(--rule-soft, #d9d0bc);
 }
 
 /* Transitions */
