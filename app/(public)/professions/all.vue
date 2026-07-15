@@ -109,7 +109,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { professionApi } from '~/lib/api'
+import { professionApi } from '~/app/lib/api'
 import FilterBar from '~/components/profession/FilterBar.vue'
 
 definePageMeta({ layout: 'default', title: '全部职业 · 职业' })

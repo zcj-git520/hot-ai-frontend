@@ -134,7 +134,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { professionApi } from '~/lib/api'
+import { professionApi } from '~/app/lib/api'
 import type { ProfessionFeaturedView } from '~/types/api'
 import OverviewCard from '~/components/profession/OverviewCard.vue'
 import FilterBar from '~/components/profession/FilterBar.vue'
