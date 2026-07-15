@@ -40,18 +40,7 @@ pnpm dev
 
 ## 第四步：测试 API
 
-### 方式一：使用测试页面（推荐）
-
-访问：http://localhost:3000/api-test
-
-测试页面提供了完整的 API 测试功能：
-1. ✅ 发送注册验证码
-2. ✅ 用户注册
-3. ✅ 用户登录
-4. ✅ 获取用户信息
-5. ✅ 用户登出
-
-### 方式二：手动测试完整流程
+### 手动测试完整流程
 
 #### 1. 注册账号
 
@@ -214,7 +203,6 @@ Nuxt 3 内置开发工具，访问：http://localhost:3000/__nuxt_devtools__
 启动后验证：
 - [ ] 开发服务器成功启动
 - [ ] 可以访问 http://localhost:3000
-- [ ] 可以访问 http://localhost:3000/api-test
 - [ ] 可以访问 http://localhost:3000/login
 - [ ] 可以访问 http://localhost:3000/register
 - [ ] API 调用正常（无 CORS 错误）
