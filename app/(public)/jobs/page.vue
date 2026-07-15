@@ -93,9 +93,9 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import JobCard from '~/app/components/job/JobCard.vue'
-import { fetchJobs, type JobListItem, type FetchJobsParams } from '~/app/lib/api/recruit'
-import { professionApi } from '~/app/lib/api'
+import JobCard from '~/components/job/JobCard.vue'
+import { fetchJobs, type JobListItem, type FetchJobsParams } from '~/lib/api/recruit'
+import { professionApi } from '~/lib/api'
 
 definePageMeta({ layout: 'default' })
 
