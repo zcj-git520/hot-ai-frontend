@@ -19,7 +19,11 @@
       <!-- 双栏：桌面 sticky 左 Insights / 右 jobs -->
       <aside class="prt-recruit__insights">
         <div class="kicker kicker--indigo">市 场 洞 察</div>
-        <MarketInsights v-if="loaded" :stats="stats" />
+        <div v-if="insightsError && !stats" class="prt-recruit__insights-error">
+          <p class="font-serif italic">洞察加载失败：{{ insightsError }}</p>
+          <button class="btn btn--ghost btn--sm" @click="retry">重 试</button>
+        </div>
+        <MarketInsights v-else-if="loaded" :stats="stats" />
         <div v-else class="prt-recruit__insights-skeleton">
           <p class="font-serif italic">数据采集中…</p>
         </div>
@@ -51,48 +55,70 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onActivated, onMounted } from 'vue'
+import { ref, watch, onActivated, onMounted } from 'vue'
 import JobCard from '~/components/job/JobCard.vue'
 import MarketInsights from '~/components/job/MarketInsights.vue'
-import { fetchJobs, fetchMarketPulse, fetchJobsStats } from '~/lib/api/recruit'
+import { fetchJobs, fetchJobsStats } from '~/lib/api/recruit'
 
 const props = defineProps<{ professionId: number | string; allHref: string }>()
 
 const jobs = ref<any[]>([])
 const total = ref(0)
 const stats = ref<any>(null)
+const insightsError = ref<string | null>(null)
 const loading = ref(false)
 const error = ref<string | null>(null)
 let loaded = false
+let loadSeq = 0
 
 async function load() {
+  const seq = ++loadSeq
   loading.value = true
   error.value = null
   try {
-    const [jobsRes] = await Promise.all([
+    const [jobsRes, st] = await Promise.all([
       fetchJobs({ profession_id: Number(props.professionId), limit: 5 }),
+      fetchJobsStats(Number(props.professionId)).catch((e: unknown) => {
+        insightsError.value = e instanceof Error ? e.message : '加载失败'
+        return null
+      }),
     ])
+    if (seq !== loadSeq) return  // 防止旧的 fetch 覆盖新的状态
     jobs.value = jobsRes?.jobs || []
     total.value = jobsRes?.total ?? jobs.value.length
-
-    // Insights 用单独 await，单个失败不影响 jobs 显示
-    const [pulse, st] = await Promise.all([
-      fetchMarketPulse(Number(props.professionId)).catch(() => null),
-      fetchJobsStats(Number(props.professionId)).catch(() => null),
-    ])
     stats.value = st
+    insightsError.value = st ? null : insightsError.value
   } catch (e: any) {
+    if (seq !== loadSeq) return
     error.value = e?.message || '加载失败'
   } finally {
-    loading.value = false
-    loaded = true
+    if (seq === loadSeq) {
+      loading.value = false
+      loaded = true
+    }
   }
 }
 
-function retry() { loaded = false; load() }
+function resetState() {
+  jobs.value = []
+  total.value = 0
+  stats.value = null
+  insightsError.value = null
+  error.value = null
+  loaded = false
+}
+
+function retry() { resetState(); load() }
 
 onMounted(() => { if (!loaded) load() })
 onActivated(() => { /* 缓存命中 */ })
+
+watch(() => props.professionId, (newId, oldId) => {
+  if (newId !== oldId) {
+    resetState()
+    load()
+  }
+})
 
 defineExpose({ reload: load })
 </script>
@@ -118,6 +144,7 @@ defineExpose({ reload: load })
   padding: 14px;
 }
 .prt-recruit__insights-skeleton { font-size: 13px; color: var(--ink-mute, #7A6B5A); margin-top: 8px; }
+.prt-recruit__insights-error { font-size: 13px; color: var(--ink-mute, #7A6B5A); margin-top: 8px; }
 
 .prt-recruit__jobs-list { display: grid; gap: 8px; }
 .prt-recruit__more {
