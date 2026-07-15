@@ -157,7 +157,7 @@ defineExpose({ reload: load })
   color: var(--ink-mute, #7A6B5A);
 }
 
-.kicker { font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.18em; color: var(--ink-mute, #7A6B5A); }
+.prt-recruit .kicker { margin-bottom: 6px; }
 
 @media (max-width: 960px) {
   .prt-recruit__body { grid-template-columns: 1fr; }
