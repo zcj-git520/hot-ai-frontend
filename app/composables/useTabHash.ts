@@ -1,4 +1,4 @@
-import { ref, onMounted, onBeforeUnmount, getCurrentInstance } from 'vue'
+import { effectScope, getCurrentInstance, getCurrentScope, onBeforeUnmount, onMounted, onScopeDispose, ref } from 'vue'
 
 export function useTabHash<K extends string>(validKeys: readonly K[]) {
   const first = validKeys[0]
@@ -21,28 +21,38 @@ export function useTabHash<K extends string>(validKeys: readonly K[]) {
     ignoreNext = true
     if (typeof window !== 'undefined') {
       window.location.hash = `#${next}`
+      // 安全网：极少数情况下 hashchange 异步派发时再重置一次
       queueMicrotask(() => { ignoreNext = false })
     }
     active.value = next
   }
 
-  // When called inside a Vue component setup, hook into lifecycle for proper
-  // SSR safety and cleanup. When called standalone (tests, plain functions),
-  // wire up synchronously since lifecycle hooks won't fire.
   const hasInstance = getCurrentInstance() !== null
+  const hasScopeOwner = getCurrentScope() !== undefined
+  const scope = effectScope()
 
-  if (hasInstance) {
-    onMounted(() => {
+  scope.run(() => {
+    const removeHashChangeListener = () => {
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('hashchange', onHashChange)
+      }
+    }
+
+    onScopeDispose(removeHashChangeListener)
+
+    if (hasInstance) {
+      onMounted(() => {
+        read()
+        window.addEventListener('hashchange', onHashChange)
+      })
+      onBeforeUnmount(removeHashChangeListener)
+    } else if (typeof window !== 'undefined') {
       read()
-      window.addEventListener('hashchange', onHashChange)
-    })
-    onBeforeUnmount(() => {
-      window.removeEventListener('hashchange', onHashChange)
-    })
-  } else if (typeof window !== 'undefined') {
-    read()
-    window.addEventListener('hashchange', onHashChange)
-  }
+      if (hasScopeOwner) {
+        window.addEventListener('hashchange', onHashChange)
+      }
+    }
+  })
 
   return { active, set }
 }
