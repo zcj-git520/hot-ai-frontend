@@ -35,9 +35,9 @@
         <!-- 侧栏 -->
         <aside class="prt__side">
           <div class="kicker kicker--ink">关 键 时 间 节 点</div>
-          <div v-if="timelineList.length" class="prt__side-list">
-            <div v-for="(t, i) in timelineList" :key="i">· {{ t }}</div>
-          </div>
+          <ul v-if="timelineList.length" class="prt__side-list">
+            <li v-for="(t, i) in timelineList" :key="i">· {{ t }}</li>
+          </ul>
           <div v-else class="prt__empty-mini">暂无</div>
 
           <div class="kicker kicker--ink prt__side-kicker">推 荐 转 型 方 向</div>
@@ -103,11 +103,27 @@ const transitionList = computed<string[]>(() => {
 .prt__list { padding-left: 20px; line-height: 1.9; font-family: 'Noto Serif SC', serif; }
 .prt__side { border-left: 1px solid var(--rule-soft, #C9C0B0); padding-left: 24px; font-size: 13px; line-height: 1.8; }
 .prt__side-kicker { margin-top: 24px; }
+.prt__side-list {
+  list-style: none;
+  padding-left: 0;
+}
 .prt__side-list > * { font-family: 'Noto Serif SC', serif; }
 .prt__empty-mini { color: var(--ink-mute, #7A6B5A); font-style: italic; }
 hr.rule-soft { border: 0; border-top: 1px solid var(--rule-soft, #C9C0B0); margin: 24px 0; }
-.kicker { font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.18em; color: var(--ink-mute, #7A6B5A); margin-bottom: 6px; }
-.pull-quote { font-family: 'Noto Serif SC', serif; font-size: 18px; line-height: 1.85; }
+.prt .kicker { margin-bottom: 6px; }
+.pull-quote {
+  font-family: 'Noto Serif SC', serif;
+  font-size: 18px;
+  line-height: 1.85;
+  font-weight: 400;
+  color: inherit;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  position: static;
+  letter-spacing: normal;
+}
+.pull-quote::before, .pull-quote::after { content: none; }
 @media (max-width: 960px) {
   .prt__grid { grid-template-columns: 1fr; }
   .prt__side { border-left: 0; padding-left: 0; border-top: 1px solid var(--rule-soft, #C9C0B0); padding-top: 24px; }
