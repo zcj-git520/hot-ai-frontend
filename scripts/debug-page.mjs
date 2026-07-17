@@ -14,7 +14,7 @@ page.on('response', (resp) => {
   if (resp.status() >= 400) responses.push(`${resp.status()} ${resp.url()}`);
 });
 
-await page.goto('http://127.0.0.1:3005/professions/1', { waitUntil: 'networkidle', timeout: 15000 }).catch((e) => consoleLogs.push(`[GOTO FAIL] ${e.message}`));
+await page.goto('http://127.0.0.1:3010/professions/1', { waitUntil: 'networkidle', timeout: 15000 }).catch((e) => consoleLogs.push(`[GOTO FAIL] ${e.message}`));
 await page.waitForTimeout(2000);
 
 console.log('=== CONSOLE / ERRORS ===');

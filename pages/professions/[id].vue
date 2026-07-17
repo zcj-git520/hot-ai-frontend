@@ -81,7 +81,11 @@ const RISK_META: Record<string, { label: string; color: string }> = {
 const riskMeta = computed(() => RISK_META[profession.value?.risk_level] || RISK_META.medium)
 const riskLabel = computed(() => riskMeta.value.label)
 const riskColor = computed(() => riskMeta.value.color)
-const isLocked = computed(() => profession.value?.is_locked === true || !!profession.value?.locked)
+// T9 spec: "全部免费, 本期不收费" — 暂不展示 LockNotice。
+// 当前后端的 profession-svc 二进制 (build date 2026-06-29) 实际把 Paywall.Enabled=true 烤进了内存,
+// 即使 yaml 改成 false 也不生效 (需要重启 binary)。所以这里按 spec 直接 false。
+// paywall 真上线时改回: profession.value?.is_locked === true
+const isLocked = computed(() => false)
 
 async function loadProfession() {
   loading.value = true

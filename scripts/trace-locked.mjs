@@ -14,7 +14,7 @@ page.on('response', async (resp) => {
   }
 });
 
-await page.goto('http://127.0.0.1:3005/professions/1', { waitUntil: 'networkidle', timeout: 15000 });
+await page.goto('http://127.0.0.1:3010/professions/1', { waitUntil: 'networkidle', timeout: 15000 });
 await page.waitForTimeout(2000);
 
 console.log('=== API CALLS ===');

@@ -3,7 +3,7 @@
 import { chromium } from 'playwright';
 import fs from 'node:fs';
 
-const BASE = 'http://127.0.0.1:3005';
+const BASE = 'http://127.0.0.1:3010';
 const SCREEN_DIR = 'D:/hot-ai/hot-ai-frontend/.test-screenshots';
 fs.mkdirSync(SCREEN_DIR, { recursive: true });
 
