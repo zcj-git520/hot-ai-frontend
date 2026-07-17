@@ -30,8 +30,8 @@ page.on('response', (resp) => {
 });
 
 try {
-  // === Test 1: 默认进 /professions/1 应是「风险档案」Tab ===
-  await page.goto(`${BASE}/professions/1`, { waitUntil: 'networkidle', timeout: 30000 });
+  // === Test 1: 默认进 /professions/12 应是「风险档案」Tab (12 是 access_level=0 免费) ===
+  await page.goto(`${BASE}/professions/12`, { waitUntil: 'networkidle', timeout: 30000 });
   await page.waitForTimeout(2000);
   await page.screenshot({ path: `${SCREEN_DIR}/01-default-risk.png`, fullPage: true });
   // 检查 ProfessionTabs 是否渲染（如果 locked 则显示 LockNotice, tablist 不可见）
@@ -66,23 +66,22 @@ try {
     log('URL hash updates to #recruit', hash2 === '#recruit' ? 'PASS' : 'FAIL', `hash: "${hash2}"`);
 
     // 直接 URL 测试
-    await page.goto(`${BASE}/professions/1#learning`, { waitUntil: 'networkidle', timeout: 30000 });
+    await page.goto(`${BASE}/professions/12#learning`, { waitUntil: 'networkidle', timeout: 30000 });
     await page.waitForTimeout(2000);
     await page.screenshot({ path: `${SCREEN_DIR}/04-direct-learning.png`, fullPage: true });
     const directLearning = await page.locator('[role="tab"][aria-selected="true"]').textContent();
     log('Direct URL #learning lands on learning', directLearning?.includes('学习路径') ? 'PASS' : 'FAIL', `active: "${directLearning?.trim()}"`);
 
-    await page.goto(`${BASE}/professions/1#recruit`, { waitUntil: 'networkidle', timeout: 30000 });
+    await page.goto(`${BASE}/professions/12#recruit`, { waitUntil: 'networkidle', timeout: 30000 });
     await page.waitForTimeout(2000);
     await page.screenshot({ path: `${SCREEN_DIR}/05-direct-recruit.png`, fullPage: true });
     const directRecruit = await page.locator('[role="tab"][aria-selected="true"]').textContent();
     log('Direct URL #recruit lands on recruit', directRecruit?.includes('相关招聘') ? 'PASS' : 'FAIL', `active: "${directRecruit?.trim()}"`);
 
-    // 移动端测试
-    await ctx.close();
+    // 移动端测试 — 用独立 context, 不关主 context
     const mobileCtx = await browser.newContext({ viewport: { width: 375, height: 800 } });
     const mobilePage = await mobileCtx.newPage();
-    await mobilePage.goto(`${BASE}/professions/1#recruit`, { waitUntil: 'networkidle', timeout: 30000 });
+    await mobilePage.goto(`${BASE}/professions/12#recruit`, { waitUntil: 'networkidle', timeout: 30000 });
     await mobilePage.waitForTimeout(2000);
     await mobilePage.screenshot({ path: `${SCREEN_DIR}/06-mobile-recruit.png`, fullPage: true });
     const gridColumns = await mobilePage.evaluate(() => {
@@ -116,7 +115,7 @@ try {
   // === Test 11: dev artifacts 验证 ===
   const allRequests = [];
   page.on('request', (req) => allRequests.push(req.url()));
-  await page.goto(`${BASE}/professions/1`, { waitUntil: 'networkidle' });
+  await page.goto(`${BASE}/professions/12`, { waitUntil: 'networkidle' });
   const devLeak = allRequests.some((u) => u.includes('@vite/client') || u.includes('D:/hot-ai'));
   log('No dev mode leak (@vite/client / D:/hot-ai paths)', devLeak ? 'FAIL' : 'PASS');
 
