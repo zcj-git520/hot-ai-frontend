@@ -101,7 +101,11 @@ async function loadProfession() {
 
 async function loadCounts() {
   try {
-    const jobsRes: any = await fetchJobs({ profession_id: Number(id.value), limit: 1 })
+    // URL 里可能是数字 ID，也可能是 slug / 中文名（首页热门查询、搜索结果都走这两种），
+    // 所以这里用后端解析出来的数字 id，而不是直接 Number(id.value)
+    const pid = Number(profession.value?.id ?? id.value)
+    if (!Number.isFinite(pid)) { jobsCount.value = 0; return }
+    const jobsRes: any = await fetchJobs({ profession_id: pid, limit: 1 })
     jobsCount.value = jobsRes?.total ?? 0
   } catch { jobsCount.value = 0 }
   // pathsCount: 从 profession.recommended_paths 推断

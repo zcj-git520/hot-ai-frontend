@@ -21,10 +21,14 @@ async function load() {
     try {
       const results = await Promise.allSettled([
         adminApi.learningPath.getList({ pageSize: 1 }),
+        // 全部工具数：后端这个接口不传 review_status 时返回全部工具
         adminApi.tool.getPendingTools({ pageSize: 1 }).catch(() => ({ total: 0 })),
         articleApi.getList({ pageSize: 1 }).catch(() => ({ total: 0 })),
         // profession 没有现成 list 统计，保留旧 fallback
         Promise.resolve({ total: 0 }),
+        // 待审工具数：必须显式带上 review_status=pending，
+        // 否则拿到的是全部工具数，"工具待审"会显示成总数
+        adminApi.tool.getPendingTools({ pageSize: 1, review_status: 'pending' }).catch(() => ({ total: 0 })),
       ])
       stats.value = {
         courses: results[0].status === 'fulfilled' ? results[0].value?.total || 0 : 0,
@@ -33,7 +37,7 @@ async function load() {
         professions: 0,
       }
       pending.value = {
-        tools: results[1].status === 'fulfilled' ? results[1].value?.total || 0 : 0,
+        tools: results[4].status === 'fulfilled' ? results[4].value?.total || 0 : 0,
         articles: 0,
       }
     } catch {

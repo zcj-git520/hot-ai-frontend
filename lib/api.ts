@@ -341,7 +341,9 @@ const adminApiClient = axios.create({
   timeout: 10000,
   headers: {
     'Content-Type': 'application/json',
-    'Accept-Encoding': 'identity',
+    // 注意：不要设 Accept-Encoding —— 浏览器禁止 XHR 手动设置这个头，
+    // Chrome 会抛 "Refused to set unsafe header" 导致 axios 请求初始化失败，
+    // 进而让整个页面的 setup 抛错、渲染成空白。压缩由浏览器自己处理。
   },
 })
 
