@@ -61,23 +61,25 @@
 
 <script setup lang="ts">
 const props = defineProps<{
-  professionId: number
-  advice: {
+  // 职业 id 接口可能给 number 也可能给 string，调用方统一用 Number() 兜；这里允许缺省
+  professionId?: number
+  advice?: {
     transition_paths?: string[]
     recommended_skills?: string[]
     recommended_tools?: string[]
     related_articles?: number[]
+    advice_summary?: string
   } | null
 }>()
 
 function goLearning() {
   if (typeof window !== 'undefined') {
-    window.location.href = `/learning-paths?profession=${props.professionId}`
+    window.location.href = `/learning-paths?profession=${props.professionId ?? ''}`
   }
 }
 function goArticles() {
   if (typeof window !== 'undefined') {
-    window.location.href = `/articles?profession=${props.professionId}`
+    window.location.href = `/articles?profession=${props.professionId ?? ''}`
   }
 }
 </script>

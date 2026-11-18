@@ -8,6 +8,14 @@
       </section>
       <hr v-if="impactSummary" class="rule-soft" />
 
+      <RiskSuite v-if="profession" :profession="profession" />
+
+      <TransitionSuite
+        v-if="profession && profession.transition_advice"
+        :profession-id="Number(profession.id)"
+        :advice="profession.transition_advice"
+      />
+
       <div class="prt__grid">
         <!-- 主列 -->
         <div class="prt__main">
@@ -53,12 +61,34 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import RiskSuite from '~/components/profession/RiskSuite.vue'
+import TransitionSuite from '~/components/profession/TransitionSuite.vue'
 
 interface ProfessionLike {
-  impact_analysis?: { impact_summary?: string; impact_timeline?: Record<string, string> }
+  id?: number
+  name?: string
+  risk_level?: string
+  risk_score?: number
+  automation_rate?: number
+  impact_analysis?: {
+    impact_summary?: string
+    impact_timeline?: Record<string, string>
+    affected_tasks?: string[]
+    safe_tasks?: string[]
+    safe_skills?: string[]
+  } | null
   risk_items?: string[]
   impact_timeline?: Record<string, string>
-  transition_advice?: { directions?: string[] } | { recommendations?: string[] } | any
+  transition_advice?: {
+    transition_paths?: string[]
+    recommended_skills?: string[]
+    recommended_tools?: string[]
+    related_articles?: number[]
+    advice_summary?: string
+    /** 旧结构 —— 当前接口不返回这两项，侧栏仍在按它们取值，保留兼容 */
+    directions?: string[]
+    recommendations?: string[]
+  } | null
 }
 
 const props = defineProps<{ profession: ProfessionLike | null }>()

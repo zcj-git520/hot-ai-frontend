@@ -11,7 +11,7 @@
       <div class="rs__stat">
         <span class="byline">AI 冲击分</span>
         <div class="rs__stat-readout" :style="{ color: riskColor }">
-          {{ profession.risk_score }}
+          {{ profession.risk_score ?? '—' }}
         </div>
         <div class="risk-bar__caption">SCORE / 100</div>
       </div>
@@ -25,7 +25,7 @@
       <div class="rs__stat">
         <span class="byline">自动化率</span>
         <div class="rs__stat-readout">
-          {{ profession.automation_rate }}<span class="rs__stat-unit">%</span>
+          {{ profession.automation_rate ?? '—' }}<span v-if="profession.automation_rate != null" class="rs__stat-unit">%</span>
         </div>
         <div class="risk-bar__caption">AUTOMATION</div>
       </div>
@@ -90,11 +90,12 @@ import { computed } from 'vue'
 import TimeWindowPills from './TimeWindowPills.vue'
 
 const props = defineProps<{
+  // 字段全部可选 —— 接口返回的职业数据是稀疏的（缺字段是常态，不是异常）
   profession: {
-    name: string
-    risk_level: string
-    risk_score: number
-    automation_rate: number
+    name?: string
+    risk_level?: string
+    risk_score?: number
+    automation_rate?: number
     impact_analysis?: {
       affected_tasks?: string[]
       safe_tasks?: string[]
@@ -112,7 +113,7 @@ const RISK_META: Record<string, { label: string; color: string }> = {
   low:     { label: '低',   color: '#3F5D3A' },
 }
 
-const riskMeta = computed(() => RISK_META[props.profession.risk_level] || RISK_META.medium)
+const riskMeta = computed(() => RISK_META[props.profession.risk_level ?? ''] || RISK_META.medium)
 const riskLabel = computed(() => riskMeta.value.label)
 const riskColor = computed(() => riskMeta.value.color)
 
