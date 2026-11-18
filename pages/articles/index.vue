@@ -124,6 +124,13 @@
             <span class="byline ml-auto">{{ formatDate(article.published_at) }}</span>
           </div>
 
+          <AiBadge
+            class="mt-3"
+            :directness="article.ai_directness"
+            :depth-level="article.depth_level"
+            :confidence="article.ai_confidence"
+          />
+
           <h2 class="headline headline--md mt-5 text-balance">
             <NuxtLink :to="`/articles/${article.id}`" class="hover:text-vermillion transition-colors">
               {{ article.title }}
@@ -210,6 +217,7 @@
 
 <script setup lang="ts">
 import { articleApi } from '~/app/lib/api'
+import AiBadge from '~/components/ai/AiBadge.vue'
 
 definePageMeta({ layout: 'default' })
 
