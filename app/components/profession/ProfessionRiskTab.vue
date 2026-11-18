@@ -85,7 +85,7 @@ interface ProfessionLike {
     recommended_tools?: string[]
     related_articles?: number[]
     advice_summary?: string
-    /** 旧结构 —— 当前接口不返回这两项，侧栏仍在按它们取值，保留兼容 */
+    /** 早期字段 —— 当前接口不返回这两项，侧栏按 transition_paths → directions → recommendations 顺序兜底 */
     directions?: string[]
     recommendations?: string[]
   } | null
@@ -111,6 +111,8 @@ const riskItems = computed<string[]>(() => {
 const transitionList = computed<string[]>(() => {
   const ta = props.profession?.transition_advice
   if (!ta) return []
+  // 线上真实字段是 transition_paths；directions / recommendations 是早期字段，保留兜底
+  if (Array.isArray(ta.transition_paths)) return ta.transition_paths
   if (Array.isArray(ta.directions)) return ta.directions
   if (Array.isArray(ta.recommendations)) return ta.recommendations
   return []

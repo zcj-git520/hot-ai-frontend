@@ -7,6 +7,10 @@
     <hr class="rule" />
 
     <div v-if="advice" class="ts__body">
+      <p v-if="advice.advice_summary" class="ts__summary">
+        {{ advice.advice_summary }}
+      </p>
+
       <div v-if="advice.recommended_skills && advice.recommended_skills.length" class="ts__row">
         <h3 class="ts__row-title">
           <span class="seal-square seal-square--tilt-l ts__row-seal ts__row-seal--ink">技</span>
@@ -109,6 +113,17 @@ function goArticles() {
   flex-direction: column;
   gap: 1.75rem;
   margin-block: 1.5rem;
+}
+
+/* 导语 —— advice_summary（先说建议是什么，再列具体路径） */
+.ts__summary {
+  margin: 0;
+  font-family: 'Noto Serif SC', serif;
+  font-size: 15px;
+  line-height: 1.9;
+  color: var(--ink);
+  padding-left: 1rem;
+  border-left: 2px solid var(--vermillion);
 }
 
 .ts__row { display: flex; flex-direction: column; gap: 0.75rem; }
