@@ -442,7 +442,8 @@
 <script setup lang="ts">
 import type { LearningPathListItem, LearningPathFormData, PathChapterListItem, ChapterFormData } from '~/types/admin'
 import { ref, reactive, computed, onMounted } from 'vue'
-import { adminApi } from '~/app/lib/api'
+// articleApi 只用来取文章详情（列表接口不再返回正文全文，见 handleImportArticle）
+import { adminApi, articleApi } from '~/app/lib/api'
 
 const { toastSuccess, toastError } = useToast()
 
@@ -852,11 +853,21 @@ const handleImportArticle = async () => {
   }
   chapterSubmitting.value = true
   try {
+    // 列表查询加了 Select 白名单，正文全文（content）已从列表响应中移除。
+    // 导入章节需要全文，必须先取详情，否则正文会退化成摘要。
+    const detail: any = await articleApi.getById(String(selectedArticle.value.id))
+    const fullContent =
+      detail?.data?.content ||
+      detail?.content ||
+      selectedArticle.value.content ||
+      selectedArticle.value.summary ||
+      ''
+
     await adminApi.chapter.create(currentPath.value.id, {
       title: selectedArticle.value.title,
       description: selectedArticle.value.summary || '',
       content_type: 'article',
-      content: selectedArticle.value.content || selectedArticle.value.summary || '',
+      content: fullContent,
       video_url: '',
       external_links: [],
       estimated_hours: 1,
