@@ -131,12 +131,15 @@
           </form>
         </section>
 
+        <!-- 我的卷宗 -->
+        <MyDossier />
+
         <hr class="rule" />
 
         <!-- 修改密码 -->
         <section id="password" class="pt-2">
           <div class="flex items-center gap-3 mb-6">
-            <span class="font-serif font-black text-seal text-[1.4rem] leading-none tracking-[0.04em]">贰</span>
+            <span class="font-serif font-black text-seal text-[1.4rem] leading-none tracking-[0.04em]">叁</span>
             <h3 class="font-serif font-bold text-[18px] tracking-[0.06em]">更 改 密 码</h3>
           </div>
 
@@ -192,6 +195,7 @@
 import { userApi } from '~/app/lib/api'
 import { useAuth } from '~/composables/useAuth'
 import { useToast } from '~/composables/useToast'
+import MyDossier from '~/components/profile/MyDossier.vue'
 
 definePageMeta({
   layout: 'default',
