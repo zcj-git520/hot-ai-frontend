@@ -25,6 +25,39 @@ export interface Article {
   is_locked?: boolean             // 访问级别不足时为 true
   required_level?: number         // 需要的最低 level
   required_level_name?: string    // "游客" / "普通用户" / "会员"
+
+  // ===== AI 编辑层（后端 articles 表的 AI 列） =====
+  /** AI 相关度：direct / indirect / unrelated */
+  ai_directness?: string
+  /** 与 AI 的相关性评分 0~1 */
+  ai_relevance_score?: number
+  /** AI 判断的置信度 0~1 */
+  ai_confidence?: number
+  /** 深度分级：surface / technical / research */
+  depth_level?: string
+  /** 深度评分 0~1 */
+  depth_score?: number
+  /** AI 编辑按语要点（最多 3 条） */
+  key_points?: string[]
+  /** AI 的判断理由 */
+  ai_reason?: string
+  /** AI 提取的关键词 */
+  keywords?: string[]
+  /** 本文影响的职业与相关度 */
+  profession_impacts?: Array<{
+    profession: string
+    relevance: number
+    reason?: string
+  }>
+
+  // ===== 译文状态 =====
+  /** ok / partial / failed / blocked / unknown */
+  translation_status?: string
+  /** 英文原文（译文不可用时展示） */
+  title_en?: string
+  summary_en?: string
+  content_en?: string
+
   locked?: {                      // 不够级别时返回的占位卡
     is_locked: boolean
     required_level: number

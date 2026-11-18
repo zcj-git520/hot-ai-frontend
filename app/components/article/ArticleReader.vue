@@ -12,6 +12,25 @@
       </div>
       <h1 class="title">{{ article.title }}</h1>
       <p v-if="article.summary" class="summary">{{ article.summary }}</p>
+      <AiBadge
+        v-if="!article.is_locked"
+        class="mt-3"
+        :directness="article.ai_directness"
+        :depth-level="article.depth_level"
+        :confidence="article.ai_confidence"
+      />
+      <p
+        v-if="!article.is_locked && article.translation_status === 'partial'"
+        class="mt-3 font-serif text-[13px] text-ink-mute"
+      >
+        ※ 正文部分未能自动译出，以下保留原文。
+      </p>
+      <p
+        v-if="!article.is_locked && article.translation_status === 'blocked'"
+        class="mt-3 font-serif text-[13px] text-ink-mute"
+      >
+        ※ 本文因内容安全策略无法自动译出，以下为英文原文。
+      </p>
     </header>
 
     <hr class="rule-cinnabar" />
@@ -43,6 +62,17 @@
         查看原文 →
       </a>
     </div>
+
+    <AiCommentary
+      v-if="!article.is_locked"
+      :points="article.key_points"
+    />
+
+    <RelevanceBar
+      v-if="!article.is_locked"
+      :impacts="article.profession_impacts"
+      :primary-profession="primaryProfession"
+    />
 
     <footer class="reader-footer ignore">
       <NuxtLink to="/articles" class="back-link">← 返 回 资 讯 列 表</NuxtLink>
@@ -76,6 +106,10 @@ import { useTranslator } from '~/app/composables/useTranslator'
 import ReadingProgress from './ReadingProgress.vue'
 import ReaderToolbar from './ReaderToolbar.vue'
 import LockNotice from './LockNotice.vue'
+import AiBadge from '~/components/ai/AiBadge.vue'
+import AiCommentary from '~/components/ai/AiCommentary.vue'
+import RelevanceBar from '~/components/ai/RelevanceBar.vue'
+import { userApi } from '~/app/lib/api'
 import { enhanceCodeBlocks } from './CodeBlockEnhancer.client'
 import { enhanceImages } from './enhanceImages.client'
 
@@ -98,6 +132,9 @@ const { html } = useArticleRender(() => props.article.content)
 
 const bodyEl = ref<HTMLElement>()
 const rootEl = ref<HTMLElement>()
+
+// 未登录就是空字符串 —— RelevanceBar 会因此不高亮任何一行
+const primaryProfession = ref('')
 
 const canShowTranslate = computed(() => Boolean(props.article.content) && !props.article.is_locked)
 
@@ -139,6 +176,18 @@ onMounted(async () => {
   enhanceImages(bodyEl.value)
   if (canShowTranslate.value) {
     await configure(rootEl.value ?? bodyEl.value)
+  }
+})
+
+onMounted(async () => {
+  try {
+    const profile: any = await userApi.getProfile()
+    // 拦截器已经把 {code,message,data} 解成了 data 本身，顶层就是对象；
+    // 但历史调用点有的仍带 data 层，所以双路径兜底
+    const prefs = profile?.data?.preferences || profile?.preferences || {}
+    primaryProfession.value = prefs.primary_profession || ''
+  } catch (e) {
+    // 未登录或拉取失败 —— 不显示「与你相关」即可，不报错
   }
 })
 
