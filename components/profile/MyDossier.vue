@@ -29,25 +29,25 @@
         </select>
       </div>
 
-      <!-- 关注方向 -->
+      <!-- 关注领域 -->
       <div>
         <label class="font-mono text-[12px] tracking-[0.12em] uppercase text-ink-mute">
-          关 注
+          关 注 领 域
         </label>
         <div class="mt-2 flex flex-wrap gap-2">
           <button
-            v-for="c in CATEGORIES"
-            :key="c"
+            v-for="c in categories"
+            :key="c.id"
             type="button"
             class="border px-3 py-1 font-serif text-[13px] transition-colors"
             :class="
-              followed.includes(c)
+              domains.includes(c.name)
                 ? 'border-ink bg-ink text-paper'
                 : 'border-rule-soft text-ink hover:border-ink'
             "
-            @click="toggleFollowed(c)"
+            @click="toggleDomain(c.name)"
           >
-            {{ c }}
+            {{ c.name }}
           </button>
         </div>
       </div>
@@ -87,14 +87,15 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { professionApi, userApi } from '~/app/lib/api'
+import { articleApi, professionApi, userApi } from '~/app/lib/api'
 import { useToast } from '~/composables/useToast'
 
-const CATEGORIES = ['AI 资讯', '职业', '学习', '工具']
-
 const professions = ref<Array<{ id: number; name: string }>>([])
+// 关注领域 —— 选项来自 /api/articles/categories，用 categories.name
+// （与 categories 表一致，将来按分类过滤文章时名字才对得上）
+const categories = ref<Array<{ id: number; name: string; code: string }>>([])
 const primary = ref('')
-const followed = ref<string[]>([])
+const domains = ref<string[]>([])
 const skills = ref<string[]>([])
 const skillInput = ref('')
 const saving = ref(false)
@@ -115,11 +116,23 @@ onMounted(async () => {
   }
 
   try {
+    // 关注领域的选项跟文章列表页同源：/api/articles/categories
+    const res: any = await articleApi.getCategories()
+    // 拦截器把 {code,message,data:[...]} 解成了数组本身，双路径兜底
+    const list: any[] = Array.isArray(res) ? res : res?.data || []
+    categories.value = list.map((c: any) => ({ id: c.id, name: c.name, code: c.code }))
+  } catch (e) {
+    // 分类清单拿不到就不显示「关注领域」按钮
+  }
+
+  try {
     const profile: any = await userApi.getProfile()
     const prefs = profile?.data?.preferences || profile?.preferences || {}
     primary.value = prefs.primary_profession || ''
-    followed.value = Array.isArray(prefs.followed_professions)
-      ? prefs.followed_professions
+    // 关注领域存 interested_categories（agent 侧渲染成「关注领域」）。
+    // followed_professions（关注职业）本组件不写，保留库里已有值。
+    domains.value = Array.isArray(prefs.interested_categories)
+      ? prefs.interested_categories
       : []
     skills.value = Array.isArray(prefs.skill_keywords) ? prefs.skill_keywords : []
   } catch (e) {
@@ -127,10 +140,10 @@ onMounted(async () => {
   }
 })
 
-function toggleFollowed(c: string) {
-  const i = followed.value.indexOf(c)
-  if (i >= 0) followed.value.splice(i, 1)
-  else followed.value.push(c)
+function toggleDomain(name: string) {
+  const i = domains.value.indexOf(name)
+  if (i >= 0) domains.value.splice(i, 1)
+  else domains.value.push(name)
 }
 
 function addSkill() {
@@ -149,7 +162,7 @@ async function save() {
   try {
     await userApi.updatePreferences({
       primary_profession: primary.value,
-      followed_professions: followed.value,
+      interested_categories: domains.value,
       skill_keywords: skills.value
     })
     toastSuccess('卷宗已存')
