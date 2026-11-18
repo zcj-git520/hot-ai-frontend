@@ -4,13 +4,13 @@
     class="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] tracking-[0.14em] uppercase"
     :class="weak ? 'text-ink-mute' : 'text-ink'"
   >
-    <span class="inline-flex items-center gap-1.5">
+    <span v-if="directnessLabel" class="inline-flex items-center gap-1.5">
       <span class="inline-block h-1.5 w-1.5 rounded-full" :class="dotClass" />
       {{ directnessLabel }}
     </span>
-    <span v-if="depthLabel" class="text-ink-mute">·</span>
+    <span v-if="showDepthSep" class="text-ink-mute">·</span>
     <span v-if="depthLabel">{{ depthLabel }}</span>
-    <span v-if="confidenceLabel" class="text-ink-mute">·</span>
+    <span v-if="showConfidenceSep" class="text-ink-mute">·</span>
     <span v-if="confidenceLabel" :class="weak ? '' : 'text-vermillion'">
       置信度 {{ confidenceLabel }}
     </span>
@@ -50,6 +50,17 @@ const depthLabel = computed(() => DEPTH_LABELS[props.depthLevel] || '')
 const weak = computed(() => props.confidence > 0 && props.confidence < 0.6)
 const confidenceLabel = computed(() =>
   props.confidence > 0 ? `${Math.round(props.confidence * 100)}%` : ''
+)
+
+// 分隔点只插在两个「可见文案」之间 —— directness 缺失时不能出现「· 表层快讯」这种开头的顿号，
+// 也不能出现「表层快讯置信度 95%」这种两段文案粘在一起的情况
+const showDepthSep = computed(
+  () => !!directnessLabel.value && !!depthLabel.value
+)
+const showConfidenceSep = computed(
+  () =>
+    !!confidenceLabel.value &&
+    (!!depthLabel.value || !!directnessLabel.value)
 )
 
 // 三个字段全空就不渲染 —— 存量未补跑的文章不该出现空的徽章行
