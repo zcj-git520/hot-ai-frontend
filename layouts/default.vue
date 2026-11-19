@@ -188,7 +188,7 @@
     <!-- ============================================================
          全站 AI 助手 — 悬浮入口 + 右侧抽屉
          ============================================================ -->
-    <AssistantLauncher @toggle="toggle" />
+    <AssistantLauncher :open="open" @toggle="toggle" />
     <AssistantDrawer
       :open="open"
       :messages="messages"
