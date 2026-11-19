@@ -86,6 +86,7 @@
           :streaming="streaming"
           :streaming-text="streamingText"
           :live-steps="liveSteps"
+          :context="context"
         />
 
         <Composer :streaming="streaming" :error="error" @send="onSend" />
@@ -97,18 +98,24 @@
 <script setup lang="ts">
 import MessageList from './MessageList.vue'
 import Composer from './Composer.vue'
-import type { AssistantConversation, AssistantMessage } from '~/composables/useAssistant'
+import type {
+  AssistantContext,
+  AssistantConversation,
+  AssistantMessage,
+  AssistantStep
+} from '~/composables/useAssistant'
 
 defineProps<{
   open: boolean
   messages: AssistantMessage[]
   streaming: boolean
   streamingText: string
-  liveSteps: string[]
+  liveSteps: AssistantStep[]
   error: string
   conversations: AssistantConversation[]
   visibleConversations: AssistantConversation[]
   conversationId: string
+  context?: AssistantContext | null
 }>()
 
 const emit = defineEmits<{

@@ -1,5 +1,22 @@
 <template>
   <div class="flex-1 overflow-y-auto px-5 py-5">
+    <!-- 正在读的内容：让「这条」有明确所指 -->
+    <div
+      v-if="context && context.title"
+      class="mb-5 border-l-2 border-vermillion bg-paper-soft/50 py-2 pl-3 pr-3"
+    >
+      <div class="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-mute">
+        正在读
+      </div>
+      <p class="mt-1 font-serif text-[13px] leading-[1.6] text-ink">{{ context.title }}</p>
+      <p
+        v-if="contextSummary"
+        class="mt-1 font-serif text-[11.5px] leading-[1.6] text-ink-mute"
+      >
+        {{ contextSummary }}
+      </p>
+    </div>
+
     <!-- 空态 -->
     <div v-if="!messages.length && !streaming" class="py-12 text-center">
       <div class="mx-auto mb-5 w-9 h-9 flex items-center justify-center border-2 border-vermillion text-vermillion font-serif text-[15px] leading-none">
@@ -40,13 +57,10 @@
               <div class="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-mute">
                 查阅记录
               </div>
-              <ol class="mt-1.5 space-y-1">
-                <li
-                  v-for="(s, si) in m.steps"
-                  :key="si"
-                  class="font-serif text-[12.5px] leading-[1.7] text-ink-mute"
-                >
-                  <span class="mr-1.5 font-mono text-[11px] text-vermillion">·</span>{{ toolLabel(s) }}
+              <ol class="mt-1.5 space-y-1.5">
+                <li v-for="(s, si) in m.steps" :key="si" class="font-serif text-[12.5px] leading-[1.7] text-ink-mute">
+                  <span class="mr-1.5 font-mono text-[11px] text-vermillion">{{ si + 1 }}</span>{{ toolLabel(s.name) }}
+                  <span v-if="s.summary" class="block pl-4 text-ink-mute/80">→ {{ s.summary }}</span>
                 </li>
               </ol>
             </div>
@@ -69,13 +83,10 @@
       <!-- 实时思考链路 -->
       <div v-if="liveSteps.length" class="mt-4 ml-[38px] border-l-2 border-vermillion/40 pl-3">
         <div class="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-mute">查阅记录</div>
-        <ol class="mt-1.5 space-y-1">
-          <li
-            v-for="(s, si) in liveSteps"
-            :key="si"
-            class="font-serif text-[12.5px] leading-[1.7] text-ink-mute"
-          >
-            <span class="mr-1.5 font-mono text-[11px] text-vermillion">·</span>{{ toolLabel(s) }}
+        <ol class="mt-1.5 space-y-1.5">
+          <li v-for="(s, si) in liveSteps" :key="si" class="font-serif text-[12.5px] leading-[1.7] text-ink-mute">
+            <span class="mr-1.5 font-mono text-[11px] text-vermillion">{{ si + 1 }}</span>{{ toolLabel(s.name) }}
+            <span v-if="s.summary" class="block pl-4 text-ink-mute/80">→ {{ s.summary }}</span>
           </li>
         </ol>
       </div>
@@ -84,7 +95,13 @@
 </template>
 
 <script setup lang="ts">
-import { toolLabel, type AssistantMessage } from '~/composables/useAssistant'
+import { computed } from 'vue'
+import {
+  toolLabel,
+  type AssistantContext,
+  type AssistantMessage,
+  type AssistantStep
+} from '~/composables/useAssistant'
 
 const SUGGESTIONS = [
   '客服这个岗位危险吗？',
@@ -93,10 +110,36 @@ const SUGGESTIONS = [
   '有什么 AI 工具能用？'
 ]
 
-defineProps<{
+const props = defineProps<{
   messages: AssistantMessage[]
   streaming: boolean
   streamingText: string
-  liveSteps: string[]
+  liveSteps: AssistantStep[]
+  context?: AssistantContext | null
 }>()
+
+/** 上下文摘要：一行说明这篇是什么，AI 速读 + 影响的职业 */
+const contextSummary = computed(() => {
+  const c = props.context
+  if (!c) return ''
+  const parts: string[] = []
+  if (c.depth_level) {
+    const labels: Record<string, string> = {
+      surface: '表层快讯',
+      technical: '技术解析',
+      research: '研究级'
+    }
+    if (labels[c.depth_level]) parts.push(labels[c.depth_level])
+  }
+  if (c.profession_impacts?.length) {
+    parts.push(
+      '影响 ' +
+        c.profession_impacts
+          .slice(0, 3)
+          .map((i) => i.profession)
+          .join(' · ')
+    )
+  }
+  return parts.join(' · ')
+})
 </script>

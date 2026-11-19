@@ -21,6 +21,20 @@
     <!-- 详情主体 - 委托给 ArticleReader -->
     <ArticleReader v-else-if="article" :article="article" />
 
+    <!-- 就这条问：带着这篇文章打开助手 -->
+    <div v-if="article" class="mt-8 flex items-center gap-3 flex-wrap">
+      <button
+        type="button"
+        class="border-2 border-vermillion px-4 py-2 font-serif text-[13px] tracking-[0.16em] text-vermillion transition-colors hover:bg-vermillion hover:text-paper-soft"
+        @click="askAboutThis"
+      >
+        问 这 一 条
+      </button>
+      <span class="font-serif text-[13px] text-ink-mute">
+        问问它：这条和我的岗位有关吗？
+      </span>
+    </div>
+
     <!-- 错误状态 -->
     <div v-else class="py-24 text-center">
       <span class="seal-square seal-square--tilt-r">无</span>
@@ -42,9 +56,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { articleApi } from '~/app/lib/api'
 import ArticleReader from '~/app/components/article/ArticleReader.vue'
+import { useAssistant } from '~/composables/useAssistant'
 import type { Article } from '~/types/article'
 
 definePageMeta({ layout: 'default' })
@@ -54,6 +69,32 @@ const route = useRoute()
 const article = ref<Article | null>(null)
 const loading = ref(true)
 
+// 助手跟文章打通：把这篇塞进上下文，用户问「这条」时助手知道是哪条
+const { setContext, toggle, open: assistantOpen } = useAssistant()
+
+/** 把当前文章转成助手的上下文。 */
+function toContext(a: Article) {
+  return {
+    type: 'article',
+    id: a.id,
+    title: a.title,
+    summary: a.summary,
+    depth_level: a.depth_level,
+    ai_directness: a.ai_directness,
+    confidence: a.ai_confidence,
+    key_points: a.key_points,
+    profession_impacts: a.profession_impacts
+  }
+}
+
+/** 「问这一条」：带着这篇文章打开助手 */
+function askAboutThis() {
+  if (article.value) {
+    setContext(toContext(article.value))
+  }
+  assistantOpen.value = true
+}
+
 onMounted(async () => {
   const id = route.params.id as string
   if (!id) { loading.value = false; return }
@@ -61,11 +102,17 @@ onMounted(async () => {
     const data: any = await articleApi.getById(id)
     if (data && (data as Article).id) {
       article.value = data as Article
+      setContext(toContext(article.value))
     }
   } catch (err) {
     console.error('Failed to fetch article:', err)
   } finally {
     loading.value = false
   }
+})
+
+// 离开文章页时清掉上下文 —— 别让下一篇文章继承上一篇
+onBeforeUnmount(() => {
+  setContext(null)
 })
 </script>

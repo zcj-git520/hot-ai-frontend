@@ -6,8 +6,8 @@ export interface AssistantMessage {
   role: 'user' | 'assistant'
   content: string
   created_at?: number
-  /** 「思考链路」：这一轮助手调用过哪些工具（后端随消息一起存） */
-  steps?: string[]
+  /** 「思考链路」：这一轮助手调用了哪些工具、各自查到了什么（后端随消息一起存） */
+  steps?: AssistantStep[]
 }
 
 /** 工具名 → 中文标签。内部标识不该直接甩给用户看。 */
@@ -23,6 +23,25 @@ const TOOL_LABELS: Record<string, string> = {
 
 export function toolLabel(name: string): string {
   return TOOL_LABELS[name] || name
+}
+
+/** 页面上下文 —— 用户正在读的内容，助手得知道「这条」指哪条。 */
+export interface AssistantContext {
+  type: string
+  id?: string | number
+  title?: string
+  summary?: string
+  depth_level?: string
+  ai_directness?: string
+  confidence?: number
+  key_points?: string[]
+  profession_impacts?: Array<{ profession: string; relevance: number }>
+}
+
+/** 思考链路的一环：查了什么工具 + 查到了什么。 */
+export interface AssistantStep {
+  name: string
+  summary?: string
 }
 
 export interface AssistantConversation {
@@ -45,7 +64,7 @@ export interface AssistantConversation {
  *
  * 注意：API_BASE_URL 不含 /api，下面的调用路径自带 /api 前缀，别重复拼。
  */
-export const useAssistant = () => {
+const createAssistant = () => {
   // useAuth() 内部用了 useState —— 必须在 setup 上下文里调用。
   // 所以在 composable 创建时就把 token 的 ref 拿稳（ref 本身是全局共享的，
   // 之后随时读 .value 都不会丢响应性），事件处理器里只读不建。
@@ -58,8 +77,10 @@ export const useAssistant = () => {
   const streaming = ref(false)
   const streamingText = ref('')
   const activeTool = ref('')
-  /** 本轮已调用过的工具，按顺序 —— 实时显示的「思考链路」 */
-  const steps = ref<string[]>([])
+  /** 本轮已调用过的工具 + 查到的结果，按顺序 —— 实时显示的「思考链路」 */
+  const steps = ref<AssistantStep[]>([])
+  /** 用户当前正在读的内容（文章等），随请求发给助手 */
+  const context = ref<AssistantContext | null>(null)
   const error = ref('')
 
   const apiBase = () => `${API_BASE_URL}/api/ai`
@@ -214,7 +235,12 @@ export const useAssistant = () => {
           Accept: 'text/event-stream',
           ...authHeaders(),
         },
-        body: JSON.stringify({ conversation_id: conversationId.value, message: content }),
+        body: JSON.stringify({
+          conversation_id: conversationId.value,
+          message: content,
+          // 助手要知道用户正在读什么，「这条」才有明确所指
+          context: context.value ?? undefined
+        }),
       })
 
       // 后端的错误路径（消息空 / 会话 id 空 / 队列满 429）走的是 fail() ——
@@ -262,8 +288,16 @@ export const useAssistant = () => {
           streamingText.value += evt.content ?? ''
         } else if (evt?.type === 'tool') {
           activeTool.value = evt.name ?? ''
-          if (evt.name && !steps.value.includes(evt.name)) {
-            steps.value.push(evt.name)
+          if (evt.name && !steps.value.some((s) => s.name === evt.name)) {
+            steps.value.push({ name: evt.name, summary: '' })
+          }
+        } else if (evt?.type === 'tool_result') {
+          // 「查到了什么」—— 只有工具名的话用户看不到推理的依据
+          const hit = steps.value.find((s) => s.name === evt.name)
+          if (hit) {
+            hit.summary = evt.summary ?? ''
+          } else if (evt.name) {
+            steps.value.push({ name: evt.name, summary: evt.summary ?? '' })
           }
         } else if (evt?.type === 'done') {
           if (evt.conversation_id) conversationId.value = evt.conversation_id
@@ -365,6 +399,11 @@ export const useAssistant = () => {
     await loadConversations()
   }
 
+  /** 设置/清除页面上下文（文章页调用）。 */
+  function setContext(ctx: AssistantContext | null) {
+    context.value = ctx
+  }
+
   function toggle() {
     open.value = !open.value
     if (!open.value) return
@@ -377,6 +416,7 @@ export const useAssistant = () => {
     conversationId,
     conversations,
     visibleConversations,
+    context,
     messages,
     streaming,
     streamingText,
@@ -388,8 +428,26 @@ export const useAssistant = () => {
     newConversation,
     clearConversation,
     deleteConversation,
+    setContext,
     trackedConversations,
     send,
     toggle,
   }
+}
+
+/**
+ * 全站共用同一个助手实例。
+ *
+ * 为什么必须是单例：布局里挂着抽屉，文章页要把「用户正在读的这篇」
+ * 塞进上下文 —— 如果 useAssistant() 每次调用都新建 ref，
+ * 两边拿到的是两份独立状态，上下文永远传不过去。
+ * 跟 Pinia 的做法一样：状态放模块级，用一个函数包起来。
+ */
+let shared: ReturnType<typeof createAssistant> | null = null
+
+export const useAssistant = () => {
+  if (!shared) {
+    shared = createAssistant()
+  }
+  return shared
 }
