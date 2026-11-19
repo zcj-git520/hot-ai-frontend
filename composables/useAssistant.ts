@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { API_BASE_URL } from '~/app/lib/api'
 import { useAuth } from '~/composables/useAuth'
 
@@ -74,6 +74,27 @@ export const useAssistant = () => {
       ''
     return t ? { Authorization: `Bearer ${t}` } : {}
   }
+
+  /**
+   * 要显示的会话列表 = 服务端列表 + 本地追踪但不在服务端列表里的。
+   *
+   * 匿名用户的会话不在服务端任何用户列表下（后端 create 里 `if user_id:` 才挂），
+   * 只靠服务端列表的话匿名用户永远看不到自己的历史 —— 也就永远清不掉。
+   * 本地追踪的那份补上这个缺口。
+   */
+  const visibleConversations = computed<AssistantConversation[]>(() => {
+    const server = conversations.value
+    const known = new Set(server.map((c) => c.id))
+    const local = trackedConversations()
+      .filter((id) => !known.has(id))
+      .map((id) => ({
+        id,
+        title: '未命名会话',
+        created_at: 0,
+        updated_at: 0
+      }))
+    return [...local, ...server]
+  })
 
   async function loadConversations() {
     try {
@@ -355,6 +376,7 @@ export const useAssistant = () => {
     open,
     conversationId,
     conversations,
+    visibleConversations,
     messages,
     streaming,
     streamingText,

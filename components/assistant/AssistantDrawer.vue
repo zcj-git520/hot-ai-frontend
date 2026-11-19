@@ -47,17 +47,17 @@
 
         <!-- 历次会话：看得见，才能清得掉 -->
         <details
-          v-if="conversations.length"
+          v-if="conversations.length || visibleConversations.length"
           class="shrink-0 border-b border-rule-soft bg-paper-soft/40"
         >
           <summary
             class="cursor-pointer list-none px-5 py-2 font-mono text-[10px] uppercase tracking-[0.2em] text-ink-mute transition-colors hover:text-vermillion"
           >
-            历次会话 · {{ conversations.length }}
+            历次会话 · {{ visibleConversations.length }}
           </summary>
           <ul class="max-h-28 overflow-y-auto px-5 pb-2">
             <li
-              v-for="c in conversations"
+              v-for="c in visibleConversations"
               :key="c.id"
               class="flex items-center gap-2 border-b border-rule-soft/60 py-1 last:border-b-0"
               :class="c.id === conversationId ? 'text-vermillion' : 'text-ink-mute'"
@@ -107,6 +107,7 @@ defineProps<{
   liveSteps: string[]
   error: string
   conversations: AssistantConversation[]
+  visibleConversations: AssistantConversation[]
   conversationId: string
 }>()
 
