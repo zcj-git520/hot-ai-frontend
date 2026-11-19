@@ -194,10 +194,16 @@
       :messages="messages"
       :streaming="streaming"
       :streaming-text="streamingText"
-      :active-tool="activeTool"
+      :live-steps="steps"
       :error="error"
+      :conversations="conversations"
+      :conversation-id="conversationId"
       @close="open = false"
       @send="send"
+      @new="newConversation"
+      @clear="clearConversation"
+      @open="openConversation"
+      @remove="deleteConversation"
     />
   </div>
 </template>
@@ -215,7 +221,7 @@ const route = useRouter().currentRoute
 // Vue 的模板 ref 解包只发生在「渲染上下文顶层」，
 // 嵌套在普通对象里的 ref 拿到的是 Ref 对象本身（:open 会恒为真）。
 // 顶层解构（跟上面 useAuth() 一样）才是响应式的正确姿势。
-const { open, messages, streaming, streamingText, activeTool, error, send, toggle } = useAssistant()
+const { open, messages, streaming, streamingText, steps, error, conversations, conversationId, send, toggle, newConversation, clearConversation, openConversation, deleteConversation } = useAssistant()
 
 onMounted(() => {
   restoreAuth()

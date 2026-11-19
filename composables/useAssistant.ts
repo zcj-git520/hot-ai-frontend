@@ -6,6 +6,23 @@ export interface AssistantMessage {
   role: 'user' | 'assistant'
   content: string
   created_at?: number
+  /** 「思考链路」：这一轮助手调用过哪些工具（后端随消息一起存） */
+  steps?: string[]
+}
+
+/** 工具名 → 中文标签。内部标识不该直接甩给用户看。 */
+const TOOL_LABELS: Record<string, string> = {
+  query_profession: '查询职业风险',
+  search_articles: '检索站内资讯',
+  search_tools: '检索工具库',
+  get_my_profile: '读取我的画像',
+  calculator: '计算',
+  web_search: '联网检索',
+  wechat_article: '抓取微信文章'
+}
+
+export function toolLabel(name: string): string {
+  return TOOL_LABELS[name] || name
 }
 
 export interface AssistantConversation {
@@ -41,6 +58,8 @@ export const useAssistant = () => {
   const streaming = ref(false)
   const streamingText = ref('')
   const activeTool = ref('')
+  /** 本轮已调用过的工具，按顺序 —— 实时显示的「思考链路」 */
+  const steps = ref<string[]>([])
   const error = ref('')
 
   const apiBase = () => `${API_BASE_URL}/api/ai`
@@ -82,6 +101,48 @@ export const useAssistant = () => {
   // 而用户的消息落进了后建的那个，看起来像「消息丢了」。
   let conversationPending: Promise<string> | null = null
 
+  /**
+   * 记住本浏览器创建过的会话 id。
+   *
+   * 为什么本地也要记一份：匿名用户的会话不会进用户列表（后端 create 里
+   * `if user_id:` 才挂），所以「清空全部」光靠列表找不到它们。
+   */
+  const TRACKED_KEY = 'ai_assistant_convs'
+
+  function trackedConversations(): string[] {
+    try {
+      const raw = localStorage.getItem(TRACKED_KEY)
+      const arr = raw ? JSON.parse(raw) : []
+      return Array.isArray(arr) ? arr.filter((x) => typeof x === 'string') : []
+    } catch (e) {
+      return []
+    }
+  }
+
+  function trackConversation(id: string) {
+    if (!id) return
+    try {
+      const arr = trackedConversations()
+      if (!arr.includes(id)) {
+        arr.unshift(id)
+        localStorage.setItem(TRACKED_KEY, JSON.stringify(arr.slice(0, 50)))
+      }
+    } catch (e) {
+      // localStorage 不可用就算了，不影响主流程
+    }
+  }
+
+  function untrackConversation(id: string) {
+    try {
+      localStorage.setItem(
+        TRACKED_KEY,
+        JSON.stringify(trackedConversations().filter((x) => x !== id))
+      )
+    } catch (e) {
+      // 忽略
+    }
+  }
+
   function newConversation(): Promise<string> {
     if (conversationPending) return conversationPending
 
@@ -93,6 +154,7 @@ export const useAssistant = () => {
           body: { title: '新会话' },
         })
         conversationId.value = res?.data?.id ?? ''
+        trackConversation(conversationId.value)
         messages.value = []
         await loadConversations()
         return conversationId.value
@@ -121,6 +183,7 @@ export const useAssistant = () => {
     streaming.value = true
     streamingText.value = ''
     activeTool.value = ''
+    steps.value = []
 
     try {
       const res = await fetch(`${apiBase()}/chat/stream`, {
@@ -178,10 +241,19 @@ export const useAssistant = () => {
           streamingText.value += evt.content ?? ''
         } else if (evt?.type === 'tool') {
           activeTool.value = evt.name ?? ''
+          if (evt.name && !steps.value.includes(evt.name)) {
+            steps.value.push(evt.name)
+          }
         } else if (evt?.type === 'done') {
           if (evt.conversation_id) conversationId.value = evt.conversation_id
           const content = evt.content || streamingText.value
-          if (content) messages.value.push({ role: 'assistant', content })
+          if (content) {
+            messages.value.push({
+              role: 'assistant',
+              content,
+              steps: Array.isArray(evt.steps) ? evt.steps : steps.value.slice()
+            })
+          }
           streamingText.value = ''
         } else if (evt?.type === 'error') {
           error.value = evt.message ?? '出错了'
@@ -217,6 +289,61 @@ export const useAssistant = () => {
     }
   }
 
+  /** 删掉一个会话（后端 + 本地追踪 + 当前状态）。 */
+  async function deleteConversation(id: string) {
+    if (!id) return
+    try {
+      await $fetch(`${apiBase()}/conversations/${id}`, {
+        method: 'DELETE',
+        headers: authHeaders()
+      })
+    } catch (e) {
+      // 删不掉也继续 —— 本地先清干净，别让用户卡在这
+    }
+    untrackConversation(id)
+    if (id === conversationId.value) {
+      messages.value = []
+      conversationId.value = ''
+      steps.value = []
+      activeTool.value = ''
+    }
+    await loadConversations()
+  }
+
+  /**
+   * 清空聊天数据 —— 把这个浏览器/账号下的会话全删了，再开一个新的。
+   *
+   * 删的范围 = 后端用户列表里的会话 + 本地追踪到的会话
+   * （匿名会话不在用户列表里，只有本地追踪知道）。
+   */
+  async function clearConversation() {
+    const ids = Array.from(
+      new Set([...trackedConversations(), ...conversations.value.map((c) => c.id)])
+    )
+    for (const id of ids) {
+      try {
+        await $fetch(`${apiBase()}/conversations/${id}`, {
+          method: 'DELETE',
+          headers: authHeaders()
+        })
+      } catch (e) {
+        // 删不掉的跳过，继续清其他的
+      }
+      untrackConversation(id)
+    }
+    try {
+      localStorage.removeItem(TRACKED_KEY)
+    } catch (e) {
+      // 忽略
+    }
+    messages.value = []
+    conversationId.value = ''
+    steps.value = []
+    activeTool.value = ''
+    await newConversation()
+    await loadConversations()
+  }
+
   function toggle() {
     open.value = !open.value
     if (!open.value) return
@@ -232,10 +359,14 @@ export const useAssistant = () => {
     streaming,
     streamingText,
     activeTool,
+    steps,
     error,
     loadConversations,
     openConversation,
     newConversation,
+    clearConversation,
+    deleteConversation,
+    trackedConversations,
     send,
     toggle,
   }
