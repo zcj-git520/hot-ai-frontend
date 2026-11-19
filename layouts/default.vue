@@ -178,12 +178,38 @@
         </div>
       </div>
     </footer>
+
+    <!-- ============================================================
+         全站 AI 助手 — 悬浮入口 + 右侧抽屉
+         ============================================================ -->
+    <AssistantLauncher @toggle="toggle" />
+    <AssistantDrawer
+      :open="open"
+      :messages="messages"
+      :streaming="streaming"
+      :streaming-text="streamingText"
+      :active-tool="activeTool"
+      :error="error"
+      @close="open = false"
+      @send="send"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
+import AssistantLauncher from '~/components/layout/AssistantLauncher.vue'
+import AssistantDrawer from '~/components/assistant/AssistantDrawer.vue'
+import { useAssistant } from '~/composables/useAssistant'
+
 const { user, token, isAuthenticated, logout, restoreAuth } = useAuth()
 const route = useRouter().currentRoute
+
+// 助手状态 —— 在顶层解构成 ref，模板里直接用。
+// ⚠ 不能写 `const assistant = useAssistant()` 然后模板写 assistant.open ——
+// Vue 的模板 ref 解包只发生在「渲染上下文顶层」，
+// 嵌套在普通对象里的 ref 拿到的是 Ref 对象本身（:open 会恒为真）。
+// 顶层解构（跟上面 useAuth() 一样）才是响应式的正确姿势。
+const { open, messages, streaming, streamingText, activeTool, error, send, toggle } = useAssistant()
 
 onMounted(() => {
   restoreAuth()

@@ -5,7 +5,7 @@ import axios from 'axios'
 // ⇒ 客户端强制使用绝对 URL: 当前 hostname 的 80 端口,即 nginx 入口
 // 注意: baseURL 不含 /api,因为下方调用路径已经以 /api 开头
 // SSR: 同理,服务端也走 nginx(SSR 当前未启用,这里是兜底)
-const API_BASE_URL =
+export const API_BASE_URL =
   (typeof window !== 'undefined')
     ? `${window.location.protocol}//${window.location.hostname}`
     : (process.env.NUXT_PUBLIC_API_URL || 'http://localhost')
