@@ -40,10 +40,16 @@
           <div class="hidden md:flex flex-col items-end gap-3 text-[11px] font-mono tracking-[0.18em] uppercase text-ink-mute">
             <div v-if="!isAuthenticated" class="flex items-center gap-4">
               <NuxtLink to="/login" class="text-ink-mute hover:text-ink underline-draw">登入</NuxtLink>
+              <button type="button" class="seal-square seal-square--outline" @click="toggle">
+                问 AI
+              </button>
               <NuxtLink to="/register" class="seal-square seal-square--tilt-r">订阅</NuxtLink>
             </div>
 
             <div v-else class="flex items-center gap-3">
+              <button type="button" class="seal-square seal-square--outline" @click="toggle">
+                问 AI
+              </button>
               <NuxtLink to="/profile" class="flex items-center gap-2.5 group">
                 <span class="w-9 h-9 flex items-center justify-center border-2 border-ink text-ink font-serif font-black text-[15px] tracking-[0.04em] group-hover:border-vermillion group-hover:text-vermillion transition-colors">
                   {{ userInitial }}

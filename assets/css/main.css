@@ -161,6 +161,38 @@ body::after {
 .seal-square--tilt-l { transform: rotate(-1.5deg); }
 .seal-square--tilt-r { transform: rotate(1.5deg); }
 
+/* 未落墨的印章 —— 只描边不填色，悬停时「盖下去」变成实心。
+   用于页眉的次级入口（如「问 AI」）：比纯文字显眼得多，
+   但静态时仍与实心印章（如「订阅」）有主次之分。
+
+   用朱红（--vermillion）而不是印泥（--seal）：站点的调色板本来就分两层红 ——
+   朱红是强调色，印泥是印章色。「订阅」用印泥，「问 AI」用朱红，
+   两者一眼可分，不会看成同一个东西。 */
+.seal-square--outline {
+  background: transparent;
+  color: var(--vermillion);
+  border: 2px solid var(--vermillion);
+  padding: calc(0.45rem - 2px) calc(0.7rem - 2px);
+  transition: background var(--t-med) var(--ease),
+              color var(--t-med) var(--ease),
+              border-color var(--t-med) var(--ease);
+}
+.seal-square--outline::before {
+  border-color: var(--vermillion);
+  opacity: 0.32;
+  transition: opacity var(--t-med) var(--ease),
+              border-color var(--t-med) var(--ease);
+}
+.seal-square--outline:hover {
+  background: var(--vermillion);
+  color: var(--paper-soft);
+  transform: rotate(-1.5deg);
+}
+.seal-square--outline:hover::before {
+  border-color: var(--paper-soft);
+  opacity: 1;
+}
+
 /* 圆形印章 */
 .seal-round {
   display: inline-flex;
