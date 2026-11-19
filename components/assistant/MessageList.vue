@@ -34,61 +34,72 @@
     </div>
 
     <!-- 消息 -->
-    <div v-for="(m, i) in messages" :key="i" class="mb-6 last:mb-0">
+    <div v-for="(m, i) in messages" :key="i" class="mb-7 last:mb-0">
       <!-- 问 -->
       <div v-if="m.role === 'user'" class="flex gap-2.5">
-        <span class="shrink-0 mt-[3px] font-mono text-[10px] uppercase tracking-[0.2em] text-vermillion">问</span>
+        <span class="shrink-0 mt-[3px] font-mono text-[10px] uppercase tracking-[0.2em] text-ink-mute">问</span>
         <p class="font-serif text-[14.5px] leading-[1.85] font-bold text-ink">{{ m.content }}</p>
       </div>
 
-      <!-- 答 -->
+      <!-- 答：过程 → 结论 -->
       <template v-else>
-        <hr class="rule-soft my-4" />
-        <div class="flex gap-2.5">
-          <span class="shrink-0 mt-[3px] font-mono text-[10px] uppercase tracking-[0.2em] text-ink-mute">答</span>
-          <div class="min-w-0 flex-1">
-            <p class="font-serif text-[14.5px] leading-[1.95] text-ink whitespace-pre-wrap">{{ m.content }}</p>
-
-            <!-- 思考链路：这一轮查了什么 -->
-            <div
-              v-if="m.steps && m.steps.length"
-              class="mt-4 border-l-2 border-vermillion/40 pl-3"
-            >
-              <div class="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-mute">
-                查阅记录
-              </div>
-              <ol class="mt-1.5 space-y-1.5">
-                <li v-for="(s, si) in m.steps" :key="si" class="font-serif text-[12.5px] leading-[1.7] text-ink-mute">
-                  <span class="mr-1.5 font-mono text-[11px] text-vermillion">{{ si + 1 }}</span>{{ toolLabel(s.name) }}
-                  <span v-if="s.summary" class="block pl-4 text-ink-mute/80">→ {{ s.summary }}</span>
-                </li>
-              </ol>
-            </div>
+        <!-- 过程：查了什么、用了什么参数、查到了什么 -->
+        <div v-if="m.steps && m.steps.length" class="mt-4 border-l-2 border-vermillion/40 pl-3.5">
+          <div class="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-mute">
+            查阅过程
           </div>
+          <ol class="mt-2 space-y-2">
+            <li
+              v-for="(s, si) in m.steps"
+              :key="si"
+              class="font-serif text-[12.5px] leading-[1.7] text-ink-mute"
+            >
+              <span class="mr-2 font-mono text-[11px] text-vermillion">{{ si + 1 }}</span>
+              <span class="text-ink">{{ toolLabel(s.name) }}</span>
+              <span v-if="s.args_text" class="ml-1.5 font-mono text-[11px] text-ink-mute/80">{{ s.args_text }}</span>
+              <span v-if="s.summary" class="block ml-5 mt-0.5 text-ink-mute/85">→ {{ s.summary }}</span>
+            </li>
+          </ol>
+        </div>
+
+        <hr class="rule-soft my-4" />
+
+        <!-- 结论 -->
+        <div class="flex gap-2.5">
+          <span class="shrink-0 mt-[3px] font-mono text-[10px] uppercase tracking-[0.2em] text-vermillion">结论</span>
+          <p class="font-serif text-[14.5px] leading-[1.95] text-ink whitespace-pre-wrap">{{ m.content }}</p>
         </div>
       </template>
     </div>
 
     <!-- 正在生成 -->
-    <div v-if="streaming" class="mb-6">
+    <div v-if="streaming" class="mb-7">
+      <!-- 实时过程 -->
+      <div v-if="liveSteps.length" class="border-l-2 border-vermillion/40 pl-3.5">
+        <div class="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-mute">查阅过程</div>
+        <ol class="mt-2 space-y-2">
+          <li
+            v-for="(s, si) in liveSteps"
+            :key="si"
+            class="font-serif text-[12.5px] leading-[1.7] text-ink-mute"
+          >
+            <span class="mr-2 font-mono text-[11px] text-vermillion">{{ si + 1 }}</span>
+            <span class="text-ink">{{ toolLabel(s.name) }}</span>
+            <span v-if="s.args_text" class="ml-1.5 font-mono text-[11px] text-ink-mute/80">{{ s.args_text }}</span>
+            <span v-if="s.summary" class="block ml-5 mt-0.5 text-ink-mute/85">→ {{ s.summary }}</span>
+          </li>
+        </ol>
+      </div>
+
       <hr class="rule-soft my-4" />
+
+      <!-- 实时结论 -->
       <div class="flex gap-2.5">
-        <span class="shrink-0 mt-[3px] font-mono text-[10px] uppercase tracking-[0.2em] text-ink-mute">答</span>
+        <span class="shrink-0 mt-[3px] font-mono text-[10px] uppercase tracking-[0.2em] text-vermillion">结论</span>
         <div class="min-w-0 flex-1">
           <p class="font-serif text-[14.5px] leading-[1.95] text-ink whitespace-pre-wrap">{{ streamingText }}</p>
           <span v-if="!streamingText" class="inline-block w-2 h-4 bg-vermillion/60 align-middle animate-pulse" />
         </div>
-      </div>
-
-      <!-- 实时思考链路 -->
-      <div v-if="liveSteps.length" class="mt-4 ml-[38px] border-l-2 border-vermillion/40 pl-3">
-        <div class="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-mute">查阅记录</div>
-        <ol class="mt-1.5 space-y-1.5">
-          <li v-for="(s, si) in liveSteps" :key="si" class="font-serif text-[12.5px] leading-[1.7] text-ink-mute">
-            <span class="mr-1.5 font-mono text-[11px] text-vermillion">{{ si + 1 }}</span>{{ toolLabel(s.name) }}
-            <span v-if="s.summary" class="block pl-4 text-ink-mute/80">→ {{ s.summary }}</span>
-          </li>
-        </ol>
       </div>
     </div>
   </div>

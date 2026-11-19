@@ -25,6 +25,19 @@ export function toolLabel(name: string): string {
   return TOOL_LABELS[name] || name
 }
 
+/** 工具参数渲染成一行人能读的文本，如 name="程序员" limit=10 */
+export function formatArgs(args: unknown): string {
+  if (!args || typeof args !== 'object' || Array.isArray(args)) return ''
+  const parts: string[] = []
+  for (const [key, value] of Object.entries(args as Record<string, unknown>)) {
+    if (typeof value === 'string') parts.push(`${key}="${value}"`)
+    else if (typeof value === 'number' || typeof value === 'boolean') parts.push(`${key}=${value}`)
+    else if (Array.isArray(value)) parts.push(`${key}=[${value.length} 项]`)
+    else if (value && typeof value === 'object') parts.push(`${key}=…`)
+  }
+  return parts.join(' ')
+}
+
 /** 页面上下文 —— 用户正在读的内容，助手得知道「这条」指哪条。 */
 export interface AssistantContext {
   type: string
@@ -38,10 +51,12 @@ export interface AssistantContext {
   profession_impacts?: Array<{ profession: string; relevance: number }>
 }
 
-/** 思考链路的一环：查了什么工具 + 查到了什么。 */
+/** 思考链路的一环：查了什么工具 + 用了什么参数 + 查到了什么。 */
 export interface AssistantStep {
   name: string
   summary?: string
+  /** 模型给的参数，渲染成给人看的一行，如 name="程序员" */
+  args_text?: string
 }
 
 export interface AssistantConversation {
@@ -288,16 +303,26 @@ const createAssistant = () => {
           streamingText.value += evt.content ?? ''
         } else if (evt?.type === 'tool') {
           activeTool.value = evt.name ?? ''
+          // 「它决定查什么」—— 参数是推理的一环
           if (evt.name && !steps.value.some((s) => s.name === evt.name)) {
-            steps.value.push({ name: evt.name, summary: '' })
+            steps.value.push({
+              name: evt.name,
+              summary: '',
+              args_text: evt.args_text || formatArgs(evt.args)
+            })
           }
         } else if (evt?.type === 'tool_result') {
           // 「查到了什么」—— 只有工具名的话用户看不到推理的依据
           const hit = steps.value.find((s) => s.name === evt.name)
           if (hit) {
             hit.summary = evt.summary ?? ''
+            if (!hit.args_text && evt.args_text) hit.args_text = evt.args_text
           } else if (evt.name) {
-            steps.value.push({ name: evt.name, summary: evt.summary ?? '' })
+            steps.value.push({
+              name: evt.name,
+              summary: evt.summary ?? '',
+              args_text: evt.args_text || formatArgs(evt.args)
+            })
           }
         } else if (evt?.type === 'done') {
           if (evt.conversation_id) conversationId.value = evt.conversation_id
