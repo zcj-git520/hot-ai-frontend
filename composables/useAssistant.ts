@@ -18,7 +18,9 @@ const TOOL_LABELS: Record<string, string> = {
   get_my_profile: '读取我的画像',
   calculator: '计算',
   web_search: '联网检索',
-  wechat_article: '抓取微信文章'
+  wechat_article: '抓取微信文章',
+  // 子代理委派 —— 子代理内部的工具调用不在父流里，只能显示这一层
+  task: '调用子分析师'
 }
 
 export function toolLabel(name: string): string {
