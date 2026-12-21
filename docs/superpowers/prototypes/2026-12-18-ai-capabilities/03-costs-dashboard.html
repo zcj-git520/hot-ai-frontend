@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03 · 管理后台 · AI 成本看板（两种方案）</title>
+<style>
+  :root{
+    --paper:#F2EBD9; --paper-deep:#E8DFC5; --paper-soft:#F7F1E0;
+    --ink:#1A1714; --ink-soft:#2E2823; --ink-mute:#6B6155; --ink-faint:#9A8E7E;
+    --vermillion:#B5202A; --vermillion-deep:#8B141C; --moss:#3F5D3A; --ochre:#A87326;
+    --rule:#1A1714; --rule-soft:#C8BBA0; --rule-faint:#D9CDB0;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.7}
+  .mono{font-family:"IBM Plex Mono",ui-monospace,Consolas,monospace}
+  .wrap{max-width:1100px;margin:0 auto;padding:28px 24px 80px}
+  .proto-bar{position:sticky;top:0;z-index:9;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--ink);color:var(--paper-soft);padding:10px 14px;margin:-28px -24px 24px}
+  .proto-bar .t{font-size:13px;letter-spacing:.08em}
+  .proto-bar button{background:transparent;color:var(--paper-soft);border:1px solid var(--ink-faint);padding:4px 12px;font-size:13px;cursor:pointer}
+  .proto-bar button.on{background:var(--vermillion);border-color:var(--vermillion)}
+  .proto-note{font-size:13px;color:var(--ink-mute);margin:0 0 18px}
+  .variant{display:none} .variant.on{display:block}
+
+  .kicker{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-mute)}
+  h1{font-family:"Noto Serif SC","Songti SC",serif;font-weight:900;font-size:36px;margin:6px 0 4px}
+  hr.rule{border:0;border-top:1px solid var(--rule);margin:14px 0 0}
+
+  .toolbar{display:flex;align-items:center;gap:12px;margin:18px 0}
+  .toolbar input[type=date]{font-family:"IBM Plex Mono",monospace;font-size:13px;border:1px solid var(--rule-soft);background:var(--paper-soft);padding:4px 8px}
+  .ghost{display:inline-block;border:1px solid var(--ink);padding:4px 14px;font-size:13px;background:transparent;cursor:pointer}
+
+  .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+  .kpi{background:var(--paper-soft);border:1px solid var(--rule-soft);padding:12px 14px}
+  .kpi .k{font-size:12px;color:var(--ink-mute)}
+  .kpi .v{font-family:"Noto Serif SC",serif;font-size:28px;font-weight:900;margin-top:2px}
+  .kpi .u{font-size:11px;color:var(--ink-faint)}
+
+  .notice{margin:14px 0 0;padding:10px 14px;font-size:13.5px;border:1px solid var(--ochre);background:#FBF4E4;color:var(--ink-soft)}
+  .notice b{color:var(--ochre)}
+  .notice.est{border-color:var(--indigo,#1F3147);background:#EEF0F4}
+  .notice.est b{color:#1F3147}
+  .ok{margin:14px 0 0;font-size:13px;color:var(--moss)}
+
+  table{width:100%;border-collapse:collapse;margin-top:18px;font-size:14px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule-faint)}
+  th{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.08em;color:var(--ink-mute);font-weight:500}
+  td.num{font-family:"IBM Plex Mono",monospace;text-align:right}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="proto-bar">
+    <span class="t">03 · 管理后台 · AI 成本看板 —— 选一个：</span>
+    <button data-v="a" class="on">A · 独立页 /admin/ai-costs</button>
+    <button data-v="b">B · 嵌进 Dashboard</button>
+  </div>
+
+  <!-- ============================================================ A -->
+  <section class="variant on" data-v="a">
+    <p class="proto-note"><b>方案 A · 独立页 <code>/admin/ai-costs</code></b> —— 左边菜单加一项「AI 成本」。
+      页面：日期 → 六个数字 → 两条提示 → 按天明细。</p>
+
+    <div class="kicker">ADMIN · AI 成本</div>
+    <h1>AI 成本看板</h1>
+    <hr class="rule">
+
+    <div class="toolbar">
+      <label class="mono" style="font-size:12px;color:var(--ink-mute)">日期</label>
+      <input type="date" value="2026-12-18">
+      <button class="ghost">查 看</button>
+      <span class="mono" style="font-size:11px;color:var(--ink-faint)">GET /api/ai/costs?date=2026-12-18 · X-Costs-Token</span>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><div class="k">调用次数</div><div class="v">128</div><div class="u">calls</div></div>
+      <div class="kpi"><div class="k">输入 token</div><div class="v">41,208</div><div class="u">input_tokens</div></div>
+      <div class="kpi"><div class="k">输出 token</div><div class="v">9,860</div><div class="u">output_tokens</div></div>
+      <div class="kpi"><div class="k">估算调用</div><div class="v">96</div><div class="u">estimated_calls</div></div>
+      <div class="kpi"><div class="k">失败</div><div class="v">2</div><div class="u">failed_calls</div></div>
+      <div class="kpi"><div class="k">花费</div><div class="v">¥0.00</div><div class="u">cost_cents = 0</div></div>
+    </div>
+
+    <!-- 两个提示 —— 后端把它们分开给（usage_estimated / price_configured） -->
+    <div class="notice est"><b>用量是估算值</b> —— 其中 <b>96 / 128</b> 次调用拿不到供应商的 usage（直通能力路径），数量是估的。</div>
+    <div class="notice"><b>单价未配置</b>，金额恒为 ¥0 —— <b>这不代表免费</b>。去 <code>config.yml</code> 的 <code>pricing</code> 节填上单价。</div>
+
+    <table>
+      <thead><tr><th>日期</th><th class="num">调用</th><th class="num">输入 tok</th><th class="num">输出 tok</th><th class="num">估算</th><th class="num">失败</th><th class="num">花费</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">2026-12-18</td><td class="num">128</td><td class="num">41,208</td><td class="num">9,860</td><td class="num">96</td><td class="num">2</td><td class="num">¥0.00</td></tr>
+        <tr><td class="mono">2026-12-17</td><td class="num">97</td><td class="num">30,155</td><td class="num">7,402</td><td class="num">71</td><td class="num">0</td><td class="num">¥0.00</td></tr>
+      </tbody>
+    </table>
+    <p class="mono" style="font-size:11px;color:var(--ink-faint)">（明细目前只按天聚合 —— 后端 `daily()` 给的就是这一组数；没有逐条调用记录）</p>
+  </section>
+
+  <!-- ============================================================ B -->
+  <section class="variant" data-v="b">
+    <p class="proto-note"><b>方案 B · 嵌进 admin Dashboard 一张卡</b> —— 不新增页面，在现有 Dashboard 上放
+      「今日 AI 调用」卡：四个数字 + 一条提示，点「详情」看完整页（A）。</p>
+
+    <div class="kicker">ADMIN · DASHBOARD</div>
+    <h1>后台总览</h1>
+    <hr class="rule">
+
+    <div class="kpis" style="grid-template-columns:repeat(4,1fr);margin-top:18px">
+      <div class="kpi"><div class="k">今日调用</div><div class="v">128</div><div class="u">calls</div></div>
+      <div class="kpi"><div class="k">今日 token</div><div class="v">51,068</div><div class="u">total_tokens</div></div>
+      <div class="kpi"><div class="k">估算 / 失败</div><div class="v">96 / 2</div><div class="u">estimated / failed</div></div>
+      <div class="kpi"><div class="k">今日花费</div><div class="v">¥0.00</div><div class="u">price_configured = false</div></div>
+    </div>
+    <div class="notice"><b>单价未配置</b>，金额恒为 ¥0 —— 这不代表免费。</div>
+    <p style="margin-top:10px"><a href="#" class="mono" style="font-size:12px">查看 AI 成本详情 →</a></p>
+  </section>
+
+</div>
+<script>
+  document.querySelectorAll('.proto-bar button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('.proto-bar button').forEach(function (x) { x.classList.remove('on') })
+      document.querySelectorAll('.variant').forEach(function (s) { s.classList.remove('on') })
+      b.classList.add('on')
+      document.querySelector('.variant[data-v="' + b.dataset.v + '"]').classList.add('on')
+    })
+  })
+</script>
+</body>
+</html>

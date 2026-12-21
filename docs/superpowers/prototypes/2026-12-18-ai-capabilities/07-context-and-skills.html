@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>07 · harness 能力 · 前情摘要 与 领域知识包（两种体现）</title>
+<style>
+  :root{
+    --paper:#F2EBD9; --paper-deep:#E8DFC5; --paper-soft:#F7F1E0;
+    --ink:#1A1714; --ink-soft:#2E2823; --ink-mute:#6B6155; --ink-faint:#9A8E7E;
+    --vermillion:#B5202A; --vermillion-deep:#8B141C; --moss:#3F5D3A; --ochre:#A87326;
+    --rule:#1A1714; --rule-soft:#C8BBA0; --rule-faint:#D9CDB0;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.7}
+  .mono{font-family:"IBM Plex Mono",ui-monospace,Consolas,monospace}
+  .wrap{max-width:1100px;margin:0 auto;padding:28px 24px 80px}
+  .proto-bar{position:sticky;top:0;z-index:9;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--ink);color:var(--paper-soft);padding:10px 14px;margin:-28px -24px 24px}
+  .proto-bar .t{font-size:13px;letter-spacing:.08em}
+  .proto-bar button{background:transparent;color:var(--paper-soft);border:1px solid var(--ink-faint);padding:4px 12px;font-size:13px;cursor:pointer}
+  .proto-bar button.on{background:var(--vermillion);border-color:var(--vermillion)}
+  .proto-note{font-size:13px;color:var(--ink-mute);margin:0 0 18px}
+  .variant{display:none} .variant.on{display:block}
+  .muted{color:var(--ink-mute);font-size:13px}
+
+  .drawer{width:460px;max-width:100%;border:1px solid var(--ink);background:var(--paper);box-shadow:0 8px 24px rgba(26,23,20,.14);margin-left:auto}
+  .d-head{border-bottom:2px solid var(--ink);padding:12px 18px 10px}
+  .d-k{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.22em;color:var(--ink-mute);text-transform:uppercase}
+  .d-h{font-family:"Noto Serif SC",serif;font-weight:900;font-size:17px;letter-spacing:.2em;margin-top:4px}
+  .d-msgs{padding:16px 18px;display:grid;gap:12px}
+  .msg.me{border:1px solid var(--rule-faint);padding:8px 12px;font-size:14px;color:var(--ink-soft)}
+  .msg{border:1px solid var(--rule-soft);background:var(--paper-soft);padding:10px 12px;font-size:14px}
+
+  .divider{display:flex;align-items:center;gap:10px;font-size:11.5px;color:var(--ink-mute)}
+  .divider::before,.divider::after{content:"";flex:1;border-top:1px dashed var(--rule-soft)}
+  .summary{border:1px dashed var(--rule-soft);background:var(--paper);padding:8px 12px;font-size:12.5px;color:var(--ink-mute)}
+  .summary b{color:var(--ink-soft);font-weight:600}
+  .foot{border-top:1px solid var(--rule-soft);padding:8px 18px;font-size:11.5px;color:var(--ink-mute);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .pk{border:1px solid var(--rule-soft);background:var(--paper-soft);padding:0 6px;font-size:11px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="proto-bar">
+    <span class="t">07 · harness 能力 · 前情摘要 / 领域知识包 —— 选一个：</span>
+    <button data-v="a" class="on">A · 前情摘要分隔</button>
+    <button data-v="b">B · 领域知识包标识</button>
+  </div>
+
+  <p class="proto-note" style="max-width:720px">
+    <b>另两个「看不见的」harness 能力。</b>长对话会被自动压缩成「前情摘要」；
+    回答会按 3 个领域知识包（热点速读 / 职业风险解读 / 学习路径）的规范来写。
+    这两个能力现在界面上<strong>完全看不到</strong>。
+  </p>
+
+  <!-- ============================================================ A -->
+  <section class="variant on" data-v="a">
+    <p class="proto-note"><b>A · 前情摘要分隔条</b> —— 长对话被压缩后，在对话中间显示一条「以上已压缩为前情摘要」+ 摘要块。
+      用户知道前面聊过什么、也知道助手记得。需要后端把「是否压缩过 / 摘要」带给前端。</p>
+
+    <div class="drawer">
+      <div class="d-head"><div class="d-k">Ask The Editor</div><div class="d-h">AI 助 手</div></div>
+      <div class="d-msgs">
+        <div class="msg me">交互设计师这个岗位危险吗？</div>
+        <div class="msg">交互设计师的 AI 风险为「高」……</div>
+        <div class="divider">以 上 已 压 缩 为 前 情 摘 要</div>
+        <div class="summary"><b>【前情摘要】</b>用户是交互设计师，关注 AI 对岗位的影响；已确认岗位风险「高」，被压缩环节为切图 / 标注 / 低保真原型；用户下一步想了解转型路径。</div>
+        <div class="msg me">那我该先学什么？</div>
+        <div class="msg">先补「用户验证」这一块——推荐《用研与可用性测试 · 30 天》……</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ B -->
+  <section class="variant" data-v="b">
+    <p class="proto-note"><b>B · 领域知识包标识</b> —— 助手抽屉底部一行小字：「已启用领域知识包：热点速读 · 职业风险解读 · 学习路径」。
+      告诉用户「回答是按这三套规范来的」；也方便排查（哪个包没加载上，一眼看出）。</p>
+
+    <div class="drawer">
+      <div class="d-head"><div class="d-k">Ask The Editor</div><div class="d-h">AI 助 手</div></div>
+      <div class="d-msgs">
+        <div class="msg me">交互设计师这个岗位危险吗？</div>
+        <div class="msg">交互设计师的 AI 风险为「高」——被压缩的主要是切图 / 标注 / 低保真原型……</div>
+      </div>
+      <div class="foot">
+        <span class="muted" style="font-size:11.5px">领域知识包</span>
+        <span class="pk">热点速读</span><span class="pk">职业风险解读</span><span class="pk">学习路径</span>
+      </div>
+    </div>
+  </section>
+
+</div>
+<script>
+  document.querySelectorAll('.proto-bar button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('.proto-bar button').forEach(function (x) { x.classList.remove('on') })
+      document.querySelectorAll('.variant').forEach(function (s) { s.classList.remove('on') })
+      b.classList.add('on')
+      document.querySelector('.variant[data-v="' + b.dataset.v + '"]').classList.add('on')
+    })
+  })
+</script>
+</body>
+</html>

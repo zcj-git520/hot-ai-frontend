@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04 · 助手降级提示（三种方案）</title>
+<style>
+  :root{
+    --paper:#F2EBD9; --paper-deep:#E8DFC5; --paper-soft:#F7F1E0;
+    --ink:#1A1714; --ink-soft:#2E2823; --ink-mute:#6B6155; --ink-faint:#9A8E7E;
+    --vermillion:#B5202A; --vermillion-deep:#8B141C; --moss:#3F5D3A; --ochre:#A87326;
+    --rule:#1A1714; --rule-soft:#C8BBA0; --rule-faint:#D9CDB0;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.7}
+  .mono{font-family:"IBM Plex Mono",ui-monospace,Consolas,monospace}
+  .wrap{max-width:1100px;margin:0 auto;padding:28px 24px 80px}
+  .proto-bar{position:sticky;top:0;z-index:9;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--ink);color:var(--paper-soft);padding:10px 14px;margin:-28px -24px 24px}
+  .proto-bar .t{font-size:13px;letter-spacing:.08em}
+  .proto-bar button{background:transparent;color:var(--paper-soft);border:1px solid var(--ink-faint);padding:4px 12px;font-size:13px;cursor:pointer}
+  .proto-bar button.on{background:var(--vermillion);border-color:var(--vermillion)}
+  .proto-note{font-size:13px;color:var(--ink-mute);margin:0 0 18px}
+  .variant{display:none} .variant.on{display:block}
+
+  /* 抽屉 */
+  .drawer{width:420px;max-width:100%;border:1px solid var(--ink);background:var(--paper);box-shadow:0 8px 24px rgba(26,23,20,.14);margin-left:auto}
+  .d-head{border-bottom:2px solid var(--ink);padding:12px 18px 10px}
+  .d-k{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.22em;color:var(--ink-mute);text-transform:uppercase}
+  .d-h{font-family:"Noto Serif SC",serif;font-weight:900;font-size:17px;letter-spacing:.2em;margin-top:4px}
+  .d-msgs{padding:16px 18px;display:grid;gap:14px}
+  .msg{border:1px solid var(--rule-soft);background:var(--paper-soft);padding:10px 12px;font-size:14px}
+  .msg.me{border-color:var(--rule-faint);background:transparent;color:var(--ink-soft)}
+  .steps{font-size:11.5px;color:var(--ink-mute);margin-top:6px}
+  .steps .lb{font-family:"IBM Plex Mono",monospace;font-size:10px;color:var(--vermillion)}
+
+  .degrade-pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ochre);border:1px solid var(--ochre);padding:1px 8px;background:#FBF4E4}
+  .degrade-strip{font-size:12.5px;color:var(--ink-soft);background:#FBF4E4;border-bottom:1px solid var(--ochre);padding:5px 18px}
+  .degrade-banner{background:var(--ochre);color:#fff;font-size:13px;padding:7px 0;text-align:center}
+  .degrade-tiny{font-size:11px;color:var(--ink-faint);margin-top:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="proto-bar">
+    <span class="t">04 · 助手降级提示 —— 选一个：</span>
+    <button data-v="a" class="on">A · 抽屉顶部细条</button>
+    <button data-v="b">B · 全站顶部 banner</button>
+    <button data-v="c">C · 每个回答下的小标</button>
+  </div>
+
+  <!-- ============================================================ A -->
+  <section class="variant on" data-v="a">
+    <p class="proto-note"><b>方案 A · 助手抽屉顶部一条细提示</b> —— 只在助手抽屉里显示（跟着「AI 助手」这一块走）。
+      不打扰其他页面；只有打开助手的人看得到。</p>
+
+    <div class="drawer">
+      <div class="d-head">
+        <div class="d-k">Ask The Editor</div>
+        <div class="d-h">AI 助 手</div>
+      </div>
+      <div class="degrade-strip">⚠️ 助手当前使用<b>备用引擎</b>（新内核暂不可用）—— 回答仍可用，但可能较慢或略有不同。</div>
+      <div class="d-msgs">
+        <div class="msg me">交互设计师这个岗位危险吗？</div>
+        <div class="msg">
+          交互设计师的风险偏高——被压缩的主要是切图、标注与低保真原型……
+          <div class="steps"><span class="lb">1</span> 查询职业风险 · name="交互设计师"</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ B -->
+  <section class="variant" data-v="b">
+    <p class="proto-note"><b>方案 B · 全站顶部细 banner</b> —— 页面最上面一条通栏：「AI 助手正在使用备用引擎」。
+      最显眼、所有人都知道；但它会一直挂在全站顶部，有点吵。</p>
+
+    <div style="border:1px solid var(--rule-soft)">
+      <div class="degrade-banner">AI 助手当前使用备用引擎（新内核不可用）· 回答仍可用</div>
+      <div style="padding:18px 20px;background:var(--paper)">
+        <div class="mono" style="font-size:10px;letter-spacing:.18em;color:var(--ink-mute)">HEADLINE · 头版</div>
+        <h2 style="font-family:'Noto Serif SC',serif;font-size:26px;margin:6px 0">（站点头版内容……）</h2>
+        <p style="color:var(--ink-mute);font-size:13px;margin:0">这就是页面顶部的样子 —— 一条细通栏在最上面。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ C -->
+  <section class="variant" data-v="c">
+    <p class="proto-note"><b>方案 C · 每个回答下方一个小标</b> —— 不改页面结构，只在每个助手回答下挂一行小字
+      「备用引擎」。最轻；但要等看到回答才知道。</p>
+
+    <div class="drawer">
+      <div class="d-head">
+        <div class="d-k">Ask The Editor</div>
+        <div class="d-h">AI 助 手</div>
+      </div>
+      <div class="d-msgs">
+        <div class="msg me">交互设计师这个岗位危险吗？</div>
+        <div class="msg">
+          交互设计师的风险偏高——被压缩的主要是切图、标注与低保真原型……
+          <div class="steps"><span class="lb">1</span> 查询职业风险 · name="交互设计师"</div>
+          <div class="degrade-tiny">备用引擎 · 非新内核</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <p style="font-size:12.5px;color:var(--ink-mute);margin-top:26px">
+    后端前提：需要把「降级了」这个状态暴露给前端 —— 目前 <code>/health</code> 只返回 <code>{"status":"healthy"}</code>。
+    比如让 <code>/health</code> 带一个 <code>harness_degraded: true|false</code>，前端轮询一次即可。
+  </p>
+</div>
+<script>
+  document.querySelectorAll('.proto-bar button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('.proto-bar button').forEach(function (x) { x.classList.remove('on') })
+      document.querySelectorAll('.variant').forEach(function (s) { s.classList.remove('on') })
+      b.classList.add('on')
+      document.querySelector('.variant[data-v="' + b.dataset.v + '"]').classList.add('on')
+    })
+  })
+</script>
+</body>
+</html>

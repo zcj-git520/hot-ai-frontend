@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 · 学习页 · 为你推荐路径（三种方案）</title>
+<style>
+  :root{
+    --paper:#F2EBD9; --paper-deep:#E8DFC5; --paper-soft:#F7F1E0;
+    --ink:#1A1714; --ink-soft:#2E2823; --ink-mute:#6B6155; --ink-faint:#9A8E7E;
+    --vermillion:#B5202A; --vermillion-deep:#8B141C; --moss:#3F5D3A; --ochre:#A87326;
+    --rule:#1A1714; --rule-soft:#C8BBA0; --rule-faint:#D9CDB0;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.7}
+  .mono{font-family:"IBM Plex Mono",ui-monospace,Consolas,monospace}
+  .wrap{max-width:1100px;margin:0 auto;padding:28px 24px 80px}
+  .proto-bar{position:sticky;top:0;z-index:9;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--ink);color:var(--paper-soft);padding:10px 14px;margin:-28px -24px 24px}
+  .proto-bar .t{font-size:13px;letter-spacing:.08em}
+  .proto-bar button{background:transparent;color:var(--paper-soft);border:1px solid var(--ink-faint);padding:4px 12px;font-size:13px;cursor:pointer}
+  .proto-bar button.on{background:var(--vermillion);border-color:var(--vermillion)}
+  .proto-note{font-size:13px;color:var(--ink-mute);margin:0 0 18px}
+  .variant{display:none} .variant.on{display:block}
+
+  .kicker{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-mute)}
+  .seal{display:inline-grid;place-items:center;width:34px;height:34px;background:var(--vermillion);color:#fff;font-family:"Noto Serif SC",serif;font-weight:900;font-size:14px;transform:rotate(-4deg)}
+  h1{font-family:"Noto Serif SC","Songti SC",serif;font-weight:900;font-size:44px;margin:8px 0 4px}
+  hr.rule{border:0;border-top:1px solid var(--rule);margin:14px 0 0}
+
+  .rec{background:var(--paper-soft);border:1px solid var(--rule-soft);border-left:4px solid var(--vermillion);padding:16px 20px}
+  .rec .cap{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+  .ai-tag{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.14em;color:var(--vermillion);border:1px solid var(--vermillion);padding:1px 6px}
+  .rec h3{font-family:"Noto Serif SC",serif;font-size:20px;margin:4px 0 6px}
+  .rec p{margin:0 0 8px;font-size:14.5px;color:var(--ink-soft)}
+  .rec .why{font-size:13px;color:var(--ink-mute)}
+  .rec .cta{display:inline-block;background:var(--ink);color:var(--paper-soft);padding:5px 14px;font-size:13px;text-decoration:none}
+  .rec .cta:hover{background:var(--vermillion-deep)}
+
+  .paths{display:grid;gap:12px;margin-top:22px}
+  .path{border:1px solid var(--rule-soft);background:var(--paper-soft);padding:14px 18px;display:flex;justify-content:space-between;align-items:center}
+  .path .n{font-family:"Noto Serif SC",serif;font-size:18px;font-weight:700}
+  .path .m{font-size:12px;color:var(--ink-mute)}
+  .muted{font-size:13px;color:var(--ink-mute)}
+
+  .two-col{display:flex;gap:26px;align-items:flex-start}
+  .two-col main{flex:1;min-width:0}
+  .two-col aside{width:320px;flex:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="proto-bar">
+    <span class="t">02 · 学习页 · 为你推荐路径 —— 选一个：</span>
+    <button data-v="a" class="on">A · 顶部推荐条</button>
+    <button data-v="b">B · 列表第一张卡</button>
+    <button data-v="c">C · 右侧边栏卡</button>
+  </div>
+
+  <!-- ============================================================ A -->
+  <section class="variant on" data-v="a">
+    <p class="proto-note"><b>方案 A · 顶部推荐条</b> —— 列表之上的一条横幅卡：「基于你的职业（交互设计师）与学习目标」。
+      最显眼；和「为你推荐」的语义最贴。</p>
+
+    <div style="display:flex;align-items:center;gap:8px"><span class="seal">卷三</span><span class="kicker">LEARNING PATHS · 学习路径</span></div>
+    <h1>学习路径</h1>
+    <hr class="rule">
+
+    <div class="rec" style="margin-top:20px">
+      <div class="cap"><span class="ai-tag">为你推荐</span><span class="muted">基于你的职业「交互设计师」· 目标「补数据分析」· 30 天</span></div>
+      <h3>先补「用户验证」这一块 —— 推荐《用研与可用性测试 · 30 天路径》</h3>
+      <p>你的岗位风险在高位，被压缩的是切图 / 标注 / 低保真原型；这条路径补的正是 AI 暂时替代不了的「问对问题、做验证」。</p>
+      <p class="why">为什么是它：与你的转型方向一致 · 共 8 章 / 预计 30 天 · 含 4 个动手练习</p>
+      <a class="cta" href="#">查看这条路径 →</a>
+      <span class="muted" style="margin-left:10px"><a href="#">换一批</a></span>
+    </div>
+
+    <div class="paths">
+      <div class="path"><div><div class="n">AI 产品经理入门</div><div class="m">10 章 · 45 天</div></div><span class="muted">→</span></div>
+      <div class="path"><div><div class="n">数据分析基础</div><div class="m">12 章 · 60 天</div></div><span class="muted">→</span></div>
+      <div class="path"><div><div class="n">交互设计进阶</div><div class="m">8 章 · 40 天</div></div><span class="muted">→</span></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ B -->
+  <section class="variant" data-v="b">
+    <p class="proto-note"><b>方案 B · 列表第一张卡</b> —— 推荐卡混在路径列表的第一行，和其他路径平级。
+      不占额外的版面；但「推荐」的意味比 A 弱。</p>
+
+    <div style="display:flex;align-items:center;gap:8px"><span class="seal">卷三</span><span class="kicker">LEARNING PATHS · 学习路径</span></div>
+    <h1>学习路径</h1>
+    <hr class="rule">
+
+    <div class="paths" style="margin-top:20px">
+      <div class="rec">
+        <div class="cap"><span class="ai-tag">为你推荐</span><span class="muted">基于你的职业「交互设计师」</span></div>
+        <h3>用研与可用性测试 · 30 天路径</h3>
+        <p class="why">为什么是它：岗位风险在高位，被压缩的是切图 / 标注 —— 这条补的正是「定义问题 + 用户验证」</p>
+        <div style="margin-top:8px"><a class="cta" href="#">查看这条路径 →</a></div>
+      </div>
+      <div class="path"><div><div class="n">AI 产品经理入门</div><div class="m">10 章 · 45 天</div></div><span class="muted">→</span></div>
+      <div class="path"><div><div class="n">数据分析基础</div><div class="m">12 章 · 60 天</div></div><span class="muted">→</span></div>
+      <div class="path"><div><div class="n">交互设计进阶</div><div class="m">8 章 · 40 天</div></div><span class="muted">→</span></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ C -->
+  <section class="variant" data-v="c">
+    <p class="proto-note"><b>方案 C · 右侧边栏卡</b> —— 右边一列固定卡：「为你推荐」。
+      适合学习页本来就两栏的版式；窄屏要折叠。</p>
+
+    <div style="display:flex;align-items:center;gap:8px"><span class="seal">卷三</span><span class="kicker">LEARNING PATHS · 学习路径</span></div>
+    <h1>学习路径</h1>
+    <hr class="rule">
+
+    <div class="two-col" style="margin-top:20px">
+      <main>
+        <div class="paths" style="margin-top:0">
+          <div class="path"><div><div class="n">AI 产品经理入门</div><div class="m">10 章 · 45 天</div></div><span class="muted">→</span></div>
+          <div class="path"><div><div class="n">数据分析基础</div><div class="m">12 章 · 60 天</div></div><span class="muted">→</span></div>
+          <div class="path"><div><div class="n">交互设计进阶</div><div class="m">8 章 · 40 天</div></div><span class="muted">→</span></div>
+        </div>
+      </main>
+      <aside>
+        <div class="rec">
+          <div class="cap"><span class="ai-tag">为你推荐</span></div>
+          <h3 style="font-size:18px">用研与可用性测试 · 30 天路径</h3>
+          <p style="font-size:13.5px">基于你的职业「交互设计师」与目标「补数据分析」。</p>
+          <p class="why">为什么是它：与你的转型方向一致 · 8 章 / 30 天</p>
+          <a class="cta" href="#">查看 →</a>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+</div>
+<script>
+  document.querySelectorAll('.proto-bar button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('.proto-bar button').forEach(function (x) { x.classList.remove('on') })
+      document.querySelectorAll('.variant').forEach(function (s) { s.classList.remove('on') })
+      b.classList.add('on')
+      document.querySelector('.variant[data-v="' + b.dataset.v + '"]').classList.add('on')
+    })
+  })
+</script>
+</body>
+</html>

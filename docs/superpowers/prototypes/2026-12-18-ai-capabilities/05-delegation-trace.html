@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>05 · harness 能力 · 子代理委派的思考链路（三种方案）</title>
+<style>
+  :root{
+    --paper:#F2EBD9; --paper-deep:#E8DFC5; --paper-soft:#F7F1E0;
+    --ink:#1A1714; --ink-soft:#2E2823; --ink-mute:#6B6155; --ink-faint:#9A8E7E;
+    --vermillion:#B5202A; --vermillion-deep:#8B141C; --moss:#3F5D3A; --ochre:#A87326;
+    --rule:#1A1714; --rule-soft:#C8BBA0; --rule-faint:#D9CDB0;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.7}
+  .mono{font-family:"IBM Plex Mono",ui-monospace,Consolas,monospace}
+  .wrap{max-width:1100px;margin:0 auto;padding:28px 24px 80px}
+  .proto-bar{position:sticky;top:0;z-index:9;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--ink);color:var(--paper-soft);padding:10px 14px;margin:-28px -24px 24px}
+  .proto-bar .t{font-size:13px;letter-spacing:.08em}
+  .proto-bar button{background:transparent;color:var(--paper-soft);border:1px solid var(--ink-faint);padding:4px 12px;font-size:13px;cursor:pointer}
+  .proto-bar button.on{background:var(--vermillion);border-color:var(--vermillion)}
+  .proto-note{font-size:13px;color:var(--ink-mute);margin:0 0 18px}
+  .variant{display:none} .variant.on{display:block}
+  .muted{color:var(--ink-mute);font-size:13px}
+
+  .drawer{width:460px;max-width:100%;border:1px solid var(--ink);background:var(--paper);box-shadow:0 8px 24px rgba(26,23,20,.14);margin-left:auto}
+  .d-head{border-bottom:2px solid var(--ink);padding:12px 18px 10px}
+  .d-k{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.22em;color:var(--ink-mute);text-transform:uppercase}
+  .d-h{font-family:"Noto Serif SC",serif;font-weight:900;font-size:17px;letter-spacing:.2em;margin-top:4px}
+  .d-msgs{padding:16px 18px;display:grid;gap:12px}
+  .msg.me{border:1px solid var(--rule-faint);padding:8px 12px;font-size:14px;color:var(--ink-soft)}
+  .msg{border:1px solid var(--rule-soft);background:var(--paper-soft);padding:10px 12px;font-size:14px}
+
+  /* 「思考链路」—— 对齐 MessageList.vue 的样式 */
+  .steps{margin-top:12px;border-left:2px solid rgba(181,32,42,.4);padding-left:14px}
+  .steps ol{list-style:none;margin:0;padding:0}
+  .step{display:flex;gap:8px;font-size:12.5px;line-height:1.7;color:var(--ink-soft)}
+  .step .n{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--vermillion);min-width:1.2em}
+  .step .nm{color:var(--ink)}
+  .step .args{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--ink-mute)}
+  .step .sum{display:block;margin-left:1.4em;color:var(--ink-mute);font-size:12px}
+  .step .sum::before{content:"→ "}
+
+  /* 子代理的嵌套 */
+  .sub{border-left:2px solid var(--rule-soft);margin-left:1.4em;padding-left:12px;margin-top:4px}
+  .sub .step{font-size:12px}
+  .sub .tag{font-family:"IBM Plex Mono",monospace;font-size:10px;color:var(--ink-faint);border:1px solid var(--rule-soft);padding:0 4px;margin-left:4px}
+  .group{border:1px solid var(--rule-soft);background:var(--paper);margin-top:12px;border-left:2px solid rgba(181,32,42,.4)}
+  .group .hd{display:flex;align-items:center;gap:8px;padding:6px 10px;font-size:12.5px;cursor:pointer}
+  .group .hd .chev{margin-left:auto;font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--ink-mute)}
+  .group .bd{padding:2px 10px 8px 26px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="proto-bar">
+    <span class="t">05 · harness 能力 · 子代理委派怎么显示 —— 选一个：</span>
+    <button data-v="a" class="on">A · 嵌套树</button>
+    <button data-v="b">B · 折叠组</button>
+    <button data-v="c">C · 平铺前缀</button>
+  </div>
+
+  <p class="proto-note" style="max-width:720px">
+    <b>harness 带来的头号可见能力：委派子代理。</b>助手把「这个岗位危险吗」交给 <code>profession-analyst</code> 子代理 ——
+    它自己会多步：查职业档案 → 检索站内资讯 → 给结论。
+    <b>现在前端只有 <code>task</code> 一行标签「调用子分析师」</b>，子代理内部那几步<b>看不到</b>。
+    下面三种是把「委派 + 子代理的步骤」显示出来的样子。
+    <br><span class="muted">⚠️ 前提：后端要把子代理内部的步骤并进 <code>steps</code>（现在父流里只有 <code>task</code> 这一行）。</span>
+  </p>
+
+  <!-- ============================================================ A -->
+  <section class="variant on" data-v="a">
+    <p class="proto-note"><b>A · 嵌套树</b> —— 委派那一步下面缩进挂着子代理自己的步骤（像调用栈）。
+      最直观地看出「这是子代理干的、它做了两步」；行数会多。</p>
+
+    <div class="drawer">
+      <div class="d-head"><div class="d-k">Ask The Editor</div><div class="d-h">AI 助 手</div></div>
+      <div class="d-msgs">
+        <div class="msg me">交互设计师这个岗位危险吗？</div>
+        <div class="msg">
+          交互设计师的 AI 风险为「高」——被压缩的主要是切图 / 标注 / 低保真原型……
+          <div class="steps">
+            <ol>
+              <li class="step"><span class="n">1</span><span><span class="nm">调用子分析师</span><span class="tag">职业分析师</span><span class="args"> description="分析交互设计师的 AI 风险"</span>
+                <div class="sub">
+                  <div class="step"><span class="n">·</span><span><span class="nm">查询职业风险</span> <span class="args">name="交互设计师"</span><span class="sum">高风险 · 冲击分 82</span></span></div>
+                  <div class="step"><span class="n">·</span><span><span class="nm">检索站内资讯</span> <span class="args">query="交互设计 AI 替代"</span><span class="sum">命中 3 篇</span></span></div>
+                </div>
+              </span></li>
+              <li class="step"><span class="n">2</span><span class="nm">给出回答</span><span class="sum">结论先行：「高」风险；3 条转型建议</span></li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ B -->
+  <section class="variant" data-v="b">
+    <p class="proto-note"><b>B · 折叠组</b> —— 默认只占一行：「调用子分析师 · 职业分析师 · 2 步 · 3.1s ⌄」，点开展开里面的步骤。
+      平时不吵；想看的人点开。</p>
+
+    <div class="drawer">
+      <div class="d-head"><div class="d-k">Ask The Editor</div><div class="d-h">AI 助 手</div></div>
+      <div class="d-msgs">
+        <div class="msg me">交互设计师这个岗位危险吗？</div>
+        <div class="msg">
+          交互设计师的 AI 风险为「高」——被压缩的主要是切图 / 标注 / 低保真原型……
+          <div class="group">
+            <div class="hd"><span class="mono" style="color:var(--vermillion)">1</span> 调用子分析师 <span class="tag mono" style="font-size:10px;border:1px solid var(--rule-soft);padding:0 4px">职业分析师</span>
+              <span class="muted" style="font-size:12px">2 步 · 3.1s</span><span class="chev">⌄</span></div>
+            <div class="bd">
+              <div class="step"><span class="n">·</span><span><span class="nm">查询职业风险</span> <span class="args">name="交互设计师"</span><span class="sum">高风险 · 冲击分 82</span></span></div>
+              <div class="step"><span class="n">·</span><span><span class="nm">检索站内资讯</span> <span class="args">query="交互设计 AI 替代"</span><span class="sum">命中 3 篇</span></span></div>
+            </div>
+          </div>
+          <div class="step" style="margin-top:6px"><span class="n">2</span><span class="nm">给出回答</span><span class="sum">结论先行：「高」风险；3 条转型建议</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ C -->
+  <section class="variant" data-v="c">
+    <p class="proto-note"><b>C · 平铺前缀</b> —— 不改结构：子代理的步骤直接跟在后面，前面加 `↳` 前缀。
+      改动最小（只是多了几行 step）；层次感弱一点。</p>
+
+    <div class="drawer">
+      <div class="d-head"><div class="d-k">Ask The Editor</div><div class="d-h">AI 助 手</div></div>
+      <div class="d-msgs">
+        <div class="msg me">交互设计师这个岗位危险吗？</div>
+        <div class="msg">
+          交互设计师的 AI 风险为「高」——被压缩的主要是切图 / 标注 / 低保真原型……
+          <div class="steps">
+            <ol>
+              <li class="step"><span class="n">1</span><span><span class="nm">调用子分析师</span> <span class="args">description="分析交互设计师的 AI 风险"</span><span class="sum">由职业分析师作答</span></span></li>
+              <li class="step"><span class="n">2</span><span><span class="nm">↳ 查询职业风险</span> <span class="args">name="交互设计师"</span><span class="sum">高风险 · 冲击分 82</span></span></li>
+              <li class="step"><span class="n">3</span><span><span class="nm">↳ 检索站内资讯</span> <span class="args">query="交互设计 AI 替代"</span><span class="sum">命中 3 篇</span></span></li>
+              <li class="step"><span class="n">4</span><span class="nm">给出回答</span></li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+<script>
+  document.querySelectorAll('.proto-bar button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('.proto-bar button').forEach(function (x) { x.classList.remove('on') })
+      document.querySelectorAll('.variant').forEach(function (s) { s.classList.remove('on') })
+      b.classList.add('on')
+      document.querySelector('.variant[data-v="' + b.dataset.v + '"]').classList.add('on')
+    })
+  })
+</script>
+</body>
+</html>

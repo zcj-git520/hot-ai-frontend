@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>06 · harness 能力 · 深度分析入口（三种方案）</title>
+<style>
+  :root{
+    --paper:#F2EBD9; --paper-deep:#E8DFC5; --paper-soft:#F7F1E0;
+    --ink:#1A1714; --ink-soft:#2E2823; --ink-mute:#6B6155; --ink-faint:#9A8E7E;
+    --vermillion:#B5202A; --vermillion-deep:#8B141C; --moss:#3F5D3A; --ochre:#A87326;
+    --rule:#1A1714; --rule-soft:#C8BBA0; --rule-faint:#D9CDB0;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.7}
+  .mono{font-family:"IBM Plex Mono",ui-monospace,Consolas,monospace}
+  .wrap{max-width:1100px;margin:0 auto;padding:28px 24px 80px}
+  .proto-bar{position:sticky;top:0;z-index:9;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--ink);color:var(--paper-soft);padding:10px 14px;margin:-28px -24px 24px}
+  .proto-bar .t{font-size:13px;letter-spacing:.08em}
+  .proto-bar button{background:transparent;color:var(--paper-soft);border:1px solid var(--ink-faint);padding:4px 12px;font-size:13px;cursor:pointer}
+  .proto-bar button.on{background:var(--vermillion);border-color:var(--vermillion)}
+  .proto-note{font-size:13px;color:var(--ink-mute);margin:0 0 18px}
+  .variant{display:none} .variant.on{display:block}
+  .muted{color:var(--ink-mute);font-size:13px}
+
+  .drawer{width:460px;max-width:100%;border:1px solid var(--ink);background:var(--paper);box-shadow:0 8px 24px rgba(26,23,20,.14);margin-left:auto}
+  .d-head{border-bottom:2px solid var(--ink);padding:12px 18px 10px}
+  .d-k{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.22em;color:var(--ink-mute);text-transform:uppercase}
+  .d-h{font-family:"Noto Serif SC",serif;font-weight:900;font-size:17px;letter-spacing:.2em;margin-top:4px}
+  .d-msgs{padding:16px 18px;display:grid;gap:12px}
+  .msg.me{border:1px solid var(--rule-faint);padding:8px 12px;font-size:14px;color:var(--ink-soft)}
+  .msg{border:1px solid var(--rule-soft);background:var(--paper-soft);padding:10px 12px;font-size:14px}
+  .composer{border-top:1px solid var(--rule-soft);padding:10px 18px;display:flex;gap:8px;align-items:center}
+  .composer input{flex:1;border:1px solid var(--rule-soft);background:var(--paper-soft);padding:6px 10px;font-size:13px}
+  .send{background:var(--ink);color:var(--paper-soft);border:0;padding:6px 12px;font-size:13px}
+
+  .toggle{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--rule-soft);padding:3px 10px;font-size:12px;cursor:pointer;color:var(--ink-mute);background:var(--paper-soft)}
+  .toggle.on{background:var(--vermillion);border-color:var(--vermillion);color:#fff}
+  .toggle .dot{width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block}
+
+  .chip{border:1px solid var(--rule-soft);background:var(--paper-soft);padding:6px 12px;font-size:13px;cursor:pointer;display:inline-block;margin:0 6px 6px 0}
+  .chip:hover{border-color:var(--vermillion);color:var(--vermillion-deep)}
+  .after-btn{margin-top:10px;border:1px solid var(--ink);background:transparent;padding:4px 12px;font-size:12.5px;cursor:pointer}
+  .after-btn:hover{background:var(--ink);color:var(--paper-soft)}
+  .badge-sub{font-family:"IBM Plex Mono",monospace;font-size:10px;border:1px solid var(--vermillion);color:var(--vermillion);padding:0 5px;margin-left:6px}
+  .empty{padding:30px 18px;text-align:center;color:var(--ink-mute);font-size:13px}
+  .empty h3{font-family:"Noto Serif SC",serif;color:var(--ink);font-size:18px;margin:0 0 8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="proto-bar">
+    <span class="t">06 · harness 能力 · 深度分析入口 —— 选一个：</span>
+    <button data-v="a" class="on">A · 输入框旁的模式开关</button>
+    <button data-v="b">B · 回答后的「让分析师深挖」</button>
+    <button data-v="c">C · 空状态推荐问题</button>
+  </div>
+
+  <p class="proto-note" style="max-width:720px">
+    <b>第二个可见能力：把问题「交给子代理」的入口。</b>
+    现在用户不知道助手背后有 <code>职业分析师</code> / <code>学习规划师</code> 两个子代理可用。
+    三种让用户主动触发深度分析的做法。
+  </p>
+
+  <!-- ============================================================ A -->
+  <section class="variant on" data-v="a">
+    <p class="proto-note"><b>A · 输入框旁的模式开关「深度分析」</b> —— 打开后，这一轮交给职业分析师子代理来答（回答头部挂「职业分析师 · 子代理」）。
+      随时可切；但用户得先知道有这个开关。</p>
+
+    <div class="drawer">
+      <div class="d-head"><div class="d-k">Ask The Editor</div><div class="d-h">AI 助 手</div></div>
+      <div class="d-msgs">
+        <div class="msg me">交互设计师这个岗位危险吗？</div>
+        <div class="msg">
+          <div><span class="badge-sub">职业分析师 · 子代理</span> <span class="muted" style="font-size:11.5px">深度分析</span></div>
+          交互设计师的 AI 风险为「高」——被压缩的主要是切图 / 标注 / 低保真原型……
+        </div>
+      </div>
+      <div class="composer">
+        <input placeholder="问点什么…">
+        <span class="toggle on"><span class="dot"></span>深度分析</span>
+        <button class="send">发送</button>
+      </div>
+    </div>
+    <p class="muted" style="margin-top:10px">开关关着：普通问答（主助手 + 直接工具）。开着：这一轮派给对应子代理。</p>
+  </section>
+
+  <!-- ============================================================ B -->
+  <section class="variant" data-v="b">
+    <p class="proto-note"><b>B · 回答后的「让分析师深挖 →」</b> —— 普通回答下面一个按钮；点它把同一个问题交给
+      职业分析师子代理（走 <code>/api/ai/analysis</code>），结果卡片追加在下面。</p>
+
+    <div class="drawer">
+      <div class="d-head"><div class="d-k">Ask The Editor</div><div class="d-h">AI 助 手</div></div>
+      <div class="d-msgs">
+        <div class="msg me">交互设计师这个岗位危险吗？</div>
+        <div class="msg">
+          交互设计师的 AI 风险为「高」——被压缩的主要是切图 / 标注 / 低保真原型……
+          <div style="margin-top:8px"><button class="after-btn">让分析师深挖 →</button></div>
+        </div>
+        <div class="msg">
+          <div><span class="badge-sub">职业分析师 · 子代理</span></div>
+          <b>结论先行：高风险。</b>被压缩的环节：切图、标注、低保真原型、规范文档。
+          转型建议：把「用户验证」做到前面；补「数据 + 交互」……
+          <div class="muted" style="font-size:11.5px;margin-top:6px">依据：站内风险档案（冲击分 82）</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ C -->
+  <section class="variant" data-v="c">
+    <p class="proto-note"><b>C · 空状态的「推荐问题」</b> —— 刚打开助手时给三个「问法」快捷入口，点一下直接问到点上，
+      顺便把子代理的能力带出来。适合新手；对话开始后就不显示了。</p>
+
+    <div class="drawer">
+      <div class="d-head"><div class="d-k">Ask The Editor</div><div class="d-h">AI 助 手</div></div>
+      <div class="empty">
+        <h3>有什么想问的？</h3>
+        <div class="muted" style="margin-bottom:10px">试试这些（会请职业分析师 / 学习规划师来答）</div>
+        <div style="text-align:left">
+          <span class="chip">交互设计师这个岗位危险吗？</span>
+          <span class="chip">学 AI 产品经理要多久？先学哪门？</span>
+          <span class="chip">最近有什么值得看的 AI 资讯？</span>
+        </div>
+      </div>
+      <div class="composer"><input placeholder="问点什么…"><button class="send">发送</button></div>
+    </div>
+  </section>
+
+</div>
+<script>
+  document.querySelectorAll('.proto-bar button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('.proto-bar button').forEach(function (x) { x.classList.remove('on') })
+      document.querySelectorAll('.variant').forEach(function (s) { s.classList.remove('on') })
+      b.classList.add('on')
+      document.querySelector('.variant[data-v="' + b.dataset.v + '"]').classList.add('on')
+    })
+  })
+</script>
+</body>
+</html>

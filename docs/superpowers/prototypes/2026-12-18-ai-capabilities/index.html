@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 能力 · 前端原型 · 决策清单</title>
+<style>
+  :root{
+    --paper:#F2EBD9; --paper-deep:#E8DFC5; --paper-soft:#F7F1E0;
+    --ink:#1A1714; --ink-soft:#2E2823; --ink-mute:#6B6155; --ink-faint:#9A8E7E;
+    --vermillion:#B5202A; --vermillion-deep:#8B141C; --moss:#3F5D3A; --ochre:#A87326;
+    --rule:#1A1714; --rule-soft:#C8BBA0; --rule-faint:#D9CDB0;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);
+       font-family:"Noto Serif SC","Songti SC","STSong",Georgia,serif;line-height:1.7}
+  .wrap{max-width:980px;margin:0 auto;padding:40px 28px 80px}
+  .kicker{font-family:"IBM Plex Mono",ui-monospace,Consolas,monospace;font-size:11px;
+          letter-spacing:.18em;text-transform:uppercase;color:var(--ink-mute)}
+  h1{font-size:40px;font-weight:900;margin:6px 0 4px}
+  .sub{color:var(--ink-mute);margin:0 0 28px;font-size:15px}
+  hr{border:0;border-top:1px solid var(--rule);margin:26px 0}
+  .grid{display:grid;gap:18px}
+  .card{background:var(--paper-soft);border:1px solid var(--rule-soft);padding:20px 22px}
+  .card .no{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;color:var(--vermillion);letter-spacing:.1em}
+  .card h2{font-size:22px;margin:4px 0 2px}
+  .card .api{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;color:var(--ink-mute)}
+  .card p{margin:10px 0 8px;font-size:14px;color:var(--ink-soft)}
+  .opts{list-style:none;margin:10px 0 14px;padding:0;display:grid;gap:6px}
+  .opts li{font-size:13.5px;color:var(--ink-soft)}
+  .opts b{display:inline-block;min-width:1.4em}
+  .opts .rec::after{content:" · 推荐";color:var(--vermillion);font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.1em}
+  .go{display:inline-block;background:var(--ink);color:var(--paper-soft);text-decoration:none;
+      padding:6px 14px;font-size:13px;letter-spacing:.08em}
+  .go:hover{background:var(--vermillion-deep)}
+  .note{margin-top:30px;font-size:13px;color:var(--ink-mute)}
+  .note b{color:var(--ink-soft)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">阶段 2 · 后端已就绪 · 前端待接</div>
+  <h1>AI 能力 · 前端原型 · 决策清单</h1>
+  <p class="sub">后端这次多出来的三组能力 + 一个状态，前端还没有对应界面。每个面给了几个方案，点进去看 HTML 原型，告诉我要哪个。</p>
+
+  <div class="grid">
+
+    <div class="card">
+      <div class="no">01</div>
+      <h2>职业详情页 · AI 解读</h2>
+      <div class="api">POST /api/ai/analysis · PRD B1（P0）</div>
+      <p>用户问「这个岗位会被 AI 取代吗」的地方。后端返回：<code>analysis</code> 正文 ·
+        <code>risk_level</code> · <code>automation_rate</code> · <code>recommendations[]</code>。</p>
+      <ul class="opts">
+        <li><b>A</b> 新增第 4 个页签「AI 解读」</li>
+        <li><b>B</b> <span class="rec">卷首卡</span> —— header 下方、页签之前的一张可折叠卡</li>
+        <li><b>C</b> 嵌进「风险档案」页签顶部</li>
+      </ul>
+      <a class="go" href="01-profession-ai-analysis.html">看 01 的三种方案 →</a>
+    </div>
+
+    <div class="card">
+      <div class="no">02</div>
+      <h2>学习页 · 为你推荐路径</h2>
+      <div class="api">POST /api/ai/recommend · PRD C1（P0）</div>
+      <p>学习页顶部「基于你的职业与进度，推荐这条」。后端返回：<code>learning_paths[]</code> ·
+        <code>user_profession</code> · <code>target_days</code>。</p>
+      <ul class="opts">
+        <li><b>A</b> <span class="rec">顶部推荐条</span> —— 列表之上一条横幅卡</li>
+        <li><b>B</b> 列表第一张卡（混在路径列表里）</li>
+        <li><b>C</b> 右侧边栏卡</li>
+      </ul>
+      <a class="go" href="02-learning-recommend.html">看 02 的三种方案 →</a>
+    </div>
+
+    <div class="card">
+      <div class="no">03</div>
+      <h2>管理后台 · AI 成本看板</h2>
+      <div class="api">GET /api/ai/costs · X-Costs-Token</div>
+      <p>按天的调用量 / token / 花费。<b>两个标志必须分开说</b>：
+        <code>usage_estimated</code>（用量是估的）· <code>price_configured</code>（单价没填 —— 这时 ¥0 不是免费）。</p>
+      <ul class="opts">
+        <li><b>A</b> <span class="rec">独立页</span> —— /admin/ai-costs：KPI 行 + 提示条 + 日期切换</li>
+        <li><b>B</b> 嵌进 admin Dashboard 一张卡</li>
+      </ul>
+      <a class="go" href="03-costs-dashboard.html">看 03 的两种方案 →</a>
+    </div>
+
+    <div class="card" style="border-color:var(--vermillion)">
+      <div class="no">05</div>
+      <h2>harness 能力 · 子代理委派的思考链路</h2>
+      <div class="api">task 工具 · profession-analyst / learning-planner</div>
+      <p><b>这是 harness 最直接的可见能力</b>：助手把问题交给子代理，子代理自己多步（查档案 → 检索资讯 → 结论）。
+        现在只有一行「调用子分析师」标签，<b>子代理内部做了什么看不到</b>。</p>
+      <ul class="opts">
+        <li><b>A</b> 嵌套树（委派下面缩进挂子代理的步骤）</li>
+        <li><b>B</b> <span class="rec">折叠组</span> —— 一行「职业分析师 · 2 步 · 3.1s ⌄」</li>
+        <li><b>C</b> 平铺前缀（↳ 子代理步骤）</li>
+      </ul>
+      <a class="go" href="05-delegation-trace.html">看 05 的三种方案 →</a>
+    </div>
+
+    <div class="card">
+      <div class="no">06</div>
+      <h2>harness 能力 · 深度分析入口</h2>
+      <div class="api">把问题交给子代理的入口</div>
+      <p>用户不知道背后有「职业分析师 / 学习规划师」两个子代理可用。三种主动触发的做法。</p>
+      <ul class="opts">
+        <li><b>A</b> 输入框旁的模式开关「深度分析」</li>
+        <li><b>B</b> 回答后的「让分析师深挖 →」</li>
+        <li><b>C</b> 空状态的推荐问题</li>
+      </ul>
+      <a class="go" href="06-deep-analysis.html">看 06 的三种方案 →</a>
+    </div>
+
+    <div class="card">
+      <div class="no">07</div>
+      <h2>harness 能力 · 前情摘要 / 领域知识包</h2>
+      <div class="api">上下文压缩 · 三个 SKILL 知识包</div>
+      <p>两个现在界面上<b>完全看不到</b>的能力：长对话自动压成「前情摘要」；回答按三套领域规范来写。</p>
+      <ul class="opts">
+        <li><b>A</b> 前情摘要分隔条</li>
+        <li><b>B</b> 领域知识包标识（抽屉底部一行小字）</li>
+      </ul>
+      <a class="go" href="07-context-and-skills.html">看 07 的两种方案 →</a>
+    </div>
+
+    <div class="card">
+      <div class="no">04</div>
+      <h2>助手降级提示</h2>
+      <div class="api">harness 启动失败 → 自动退回旧内核</div>
+      <p>之前定的「接受退化，前端加一个标签」。后端需要一个出口（如 <code>/health</code> 带
+        <code>harness_degraded</code>），前端把它显示出来 —— 否则用户不知道自己在跟旧引擎说话。</p>
+      <ul class="opts">
+        <li><b>A</b> 助手抽屉顶部一条细提示</li>
+        <li><b>B</b> <span class="rec">全站顶部细 banner</span></li>
+        <li><b>C</b> 每个回答下方一个小标</li>
+      </ul>
+      <a class="go" href="04-degraded-indicator.html">看 04 的三种方案 →</a>
+    </div>
+
+  </div>
+
+  <div class="note">
+    <b>另：</b>「思考链路显示 <code>调用子分析师</code>」已经做了（<code>TOOL_LABELS</code> 加一行 + 测试），
+    不在下面 —— 不过它要等模型真的委派才会出现在界面上（GLM-4-Flash 目前没触发，见终审 I6）。<br>
+    <b>说明：</b>原型里的数据都是假的；样式用的是站点现有的 design token（宣纸 / 墨 / 朱砂 / 宋体）。
+    每个原型页顶部有 A/B/C 切换。
+  </div>
+</div>
+</body>
+</html>

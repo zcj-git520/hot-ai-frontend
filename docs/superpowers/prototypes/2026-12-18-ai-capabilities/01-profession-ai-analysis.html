@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 · 职业详情页 · AI 解读（三种方案）</title>
+<style>
+  :root{
+    --paper:#F2EBD9; --paper-deep:#E8DFC5; --paper-soft:#F7F1E0;
+    --ink:#1A1714; --ink-soft:#2E2823; --ink-mute:#6B6155; --ink-faint:#9A8E7E;
+    --vermillion:#B5202A; --vermillion-deep:#8B141C; --moss:#3F5D3A; --ochre:#A87326;
+    --rule:#1A1714; --rule-soft:#C8BBA0; --rule-faint:#D9CDB0;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.7}
+  .serif{font-family:"Noto Serif SC","Songti SC","STSong",Georgia,serif}
+  .mono{font-family:"IBM Plex Mono",ui-monospace,Consolas,monospace}
+  .wrap{max-width:1100px;margin:0 auto;padding:28px 24px 80px}
+
+  /* ---- 原型的外壳（不是产品的一部分） ---- */
+  .proto-bar{position:sticky;top:0;z-index:9;display:flex;gap:10px;align-items:center;flex-wrap:wrap;
+    background:var(--ink);color:var(--paper-soft);padding:10px 14px;margin:-28px -24px 24px}
+  .proto-bar .t{font-size:13px;letter-spacing:.08em}
+  .proto-bar button{background:transparent;color:var(--paper-soft);border:1px solid var(--ink-faint);
+    padding:4px 12px;font-size:13px;cursor:pointer}
+  .proto-bar button.on{background:var(--vermillion);border-color:var(--vermillion)}
+  .proto-note{font-size:13px;color:var(--ink-mute);margin:0 0 18px}
+  .variant{display:none} .variant.on{display:block}
+
+  /* ---- 站点现有风格 ---- */
+  .kicker{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-mute)}
+  .seal{display:inline-grid;place-items:center;width:34px;height:34px;background:var(--vermillion);color:#fff;font-family:"Noto Serif SC",serif;font-weight:900;font-size:14px;transform:rotate(-4deg)}
+  .head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:10px 0 2px}
+  h1{font-family:"Noto Serif SC","Songti SC",serif;font-weight:900;font-size:56px;margin:0}
+  .meta{display:flex;align-items:center;gap:14px;margin:10px 0 6px}
+  .badge{background:var(--ochre);color:#fff;padding:2px 10px;font-size:13px}
+  .score{font-family:"Noto Serif SC",serif;font-size:30px;font-weight:900;color:var(--ochre)}
+  .byline{font-size:12px;color:var(--ink-mute)}
+  hr.rule{border:0;border-top:1px solid var(--rule);margin:18px 0 0}
+
+  .tabs{display:flex;gap:24px;border-bottom:1px solid var(--rule-soft);margin:0 0 22px;padding-top:16px}
+  .tab{padding:6px 2px 10px;font-family:"Noto Serif SC",serif;font-size:17px;color:var(--ink-mute);border-bottom:2px solid transparent}
+  .tab.on{color:var(--ink);border-bottom-color:var(--vermillion);font-weight:700}
+  .tab .cnt{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--ink-faint);margin-left:4px}
+
+  .ai-card{border:1px solid var(--rule-soft);background:var(--paper-soft);padding:22px 24px}
+  .ai-card .cap{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .ai-tag{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.14em;color:var(--vermillion);border:1px solid var(--vermillion);padding:1px 6px}
+  .ai-card h3{font-family:"Noto Serif SC",serif;font-size:22px;margin:6px 0 10px}
+  .ai-card p{margin:0 0 10px;font-size:15px;color:var(--ink-soft)}
+  .ai-card ul{margin:0 0 10px 1.1em;padding:0;font-size:15px;color:var(--ink-soft)}
+  .ai-card li{margin:2px 0}
+  .ai-card .foot{font-size:12px;color:var(--ink-faint);border-top:1px dashed var(--rule-faint);padding-top:8px;margin-top:10px}
+  .ai-loading{color:var(--ink-mute);font-style:italic}
+  .ghost{display:inline-block;border:1px solid var(--ink);padding:4px 14px;font-size:13px;background:transparent;cursor:pointer}
+  .ghost:hover{background:var(--ink);color:var(--paper-soft)}
+  .risk-block{border-left:3px solid var(--vermillion);padding:6px 14px;margin:0 0 18px;color:var(--ink-soft);font-size:14px}
+  .muted{color:var(--ink-mute);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="proto-bar">
+    <span class="t">01 · 职业详情页 · AI 解读 —— 选一个：</span>
+    <button data-v="a" class="on">A · 第 4 个页签</button>
+    <button data-v="b">B · 卷首卡</button>
+    <button data-v="c">C · 嵌进风险档案</button>
+  </div>
+
+  <!-- ============================================================ A -->
+  <section class="variant on" data-v="a">
+    <p class="proto-note"><b>方案 A · 新增第 4 个页签「AI 解读」</b> —— 和「风险档案 / 学习路径 / 相关招聘」并列，
+      点进去看完整分析。独立、可分享；但不是首屏可见，用户要主动点。</p>
+
+    <div style="display:flex;align-items:center;gap:8px"><span class="seal">卷二</span><span class="kicker">CAREER DOSSIER · 职业卷宗</span><span class="mono" style="font-size:11px;color:var(--ink-mute)">№ 023</span></div>
+    <div class="head"><h1>交互设计师</h1></div>
+    <div class="meta"><span class="badge">高风险</span><span class="byline">AI 冲击分</span><span class="score">82</span><span class="byline">/ 100</span></div>
+    <hr class="rule">
+
+    <div class="tabs">
+      <span class="tab">风险档案</span>
+      <span class="tab">学习路径<span class="cnt">6</span></span>
+      <span class="tab">相关招聘<span class="cnt">12</span></span>
+      <span class="tab on">AI 解读<span class="cnt">新</span></span>
+    </div>
+
+    <div class="ai-card">
+      <div class="cap"><span class="ai-tag">AI 解读</span><span class="muted">职业分析师 · 结合风险档案与你的画像生成</span></div>
+      <h3>先给结论：交互设计师的 AI 风险为「高」</h3>
+      <p>你日常做的「改图、出多套切图、做交互说明文档」这几块，已经被 AI 工具覆盖得最多；
+        留下来更值钱的是「判断什么该做、怎么验证」。</p>
+      <p><b>被压缩的环节</b></p>
+      <ul>
+        <li>切图 / 标注 / 多尺寸适配 —— 已被自动化工具覆盖</li>
+        <li>低保真原型与流程稿 —— 生成式工具可以出一版可点的</li>
+        <li>规范文档撰写</li>
+      </ul>
+      <p><b>转型建议</b></p>
+      <ul>
+        <li>把「用户验证」做到前面：会做小样本的可用性测试</li>
+        <li>补「数据 + 交互」的组合：看埋点、会读实验结论</li>
+        <li>从「画界面」转向「定义问题」—— 这是 AI 暂时替代不了的</li>
+      </ul>
+      <div class="foot">以上为 AI 生成的风险解读，仅供参考 · 依据：站内风险档案（冲击分 82）· <a href="#">重新生成</a></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ B -->
+  <section class="variant" data-v="b">
+    <p class="proto-note"><b>方案 B · 卷首卡（header 之下、页签之前）</b> —— 首屏就能看到一句结论 + 「展开全文」。
+      不增页签；代价是把下面的页签往下推了一点。</p>
+
+    <div style="display:flex;align-items:center;gap:8px"><span class="seal">卷二</span><span class="kicker">CAREER DOSSIER · 职业卷宗</span><span class="mono" style="font-size:11px;color:var(--ink-mute)">№ 023</span></div>
+    <div class="head"><h1>交互设计师</h1></div>
+    <div class="meta"><span class="badge">高风险</span><span class="byline">AI 冲击分</span><span class="score">82</span><span class="byline">/ 100</span></div>
+    <hr class="rule">
+
+    <div class="ai-card" style="margin-top:18px">
+      <div class="cap"><span class="ai-tag">AI 解读</span><span class="muted">职业分析师</span></div>
+      <p style="margin:0"><b>一句话结论：</b>高风险 —— 切图 / 标注 / 低保真原型被 AI 覆盖得最多；留下更值钱的是「定义问题 + 用户验证」。</p>
+      <p class="muted" style="margin:8px 0 0">被压缩的环节：切图标注、低保真原型、规范文档 · 转型建议：3 条</p>
+      <div style="margin-top:10px"><button class="ghost">展开全文 ▾</button></div>
+    </div>
+
+    <div class="tabs">
+      <span class="tab on">风险档案</span><span class="tab">学习路径<span class="cnt">6</span></span><span class="tab">相关招聘<span class="cnt">12</span></span>
+    </div>
+    <div class="risk-block">（这里是现有的「风险档案」页签内容）—— 冲击分构成、被压缩环节、佐证文章……</div>
+  </section>
+
+  <!-- ============================================================ C -->
+  <section class="variant" data-v="c">
+    <p class="proto-note"><b>方案 C · 嵌进「风险档案」页签顶部</b> —— 不新增任何入口，就在现有页签里加一个
+      引用块式的「AI 解读」小节。改动最小；但只有点进「风险档案」才看得到。</p>
+
+    <div style="display:flex;align-items:center;gap:8px"><span class="seal">卷二</span><span class="kicker">CAREER DOSSIER · 职业卷宗</span><span class="mono" style="font-size:11px;color:var(--ink-mute)">№ 023</span></div>
+    <div class="head"><h1>交互设计师</h1></div>
+    <div class="meta"><span class="badge">高风险</span><span class="byline">AI 冲击分</span><span class="score">82</span><span class="byline">/ 100</span></div>
+    <hr class="rule">
+
+    <div class="tabs">
+      <span class="tab on">风险档案</span><span class="tab">学习路径<span class="cnt">6</span></span><span class="tab">相关招聘<span class="cnt">12</span></span>
+    </div>
+
+    <div style="display:flex;gap:20px;align-items:flex-start">
+      <div style="flex:1">
+        <div class="risk-block">AI 冲击分 82 —— 由「可自动化程度」「任务重复度」「已验证的 AI 替代案例」三项合成……</div>
+        <p class="muted">（现有风险档案内容：分项得分、被压缩的环节……）</p>
+      </div>
+      <aside style="width:340px;border-left:3px solid var(--vermillion);padding-left:16px">
+        <div class="cap"><span class="ai-tag">AI 解读</span><span class="muted">职业分析师</span></div>
+        <p style="font-size:14px;margin:8px 0"><b>结论先行：</b>高风险 —— 切图 / 标注 / 低保真原型被 AI 覆盖得最多。</p>
+        <p style="font-size:14px;margin:0 0 8px">留下更值钱的是「定义问题 + 用户验证」；转型建议 3 条。</p>
+        <div class="foot"><a href="#">展开全文 →</a></div>
+      </aside>
+    </div>
+  </section>
+
+  <p class="muted" style="margin-top:28px">三案共有的加载态：「生成中…」三五个字 + 转圈 / 省略号（这一步是一次模型调用，可能要几秒）。</p>
+</div>
+
+<script>
+  document.querySelectorAll('.proto-bar button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('.proto-bar button').forEach(function (x) { x.classList.remove('on') })
+      document.querySelectorAll('.variant').forEach(function (s) { s.classList.remove('on') })
+      b.classList.add('on')
+      document.querySelector('.variant[data-v="' + b.dataset.v + '"]').classList.add('on')
+    })
+  })
+</script>
+</body>
+</html>
