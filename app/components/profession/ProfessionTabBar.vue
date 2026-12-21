@@ -16,7 +16,7 @@
 </template>
 
 <script setup lang="ts">
-type TabKey = 'risk' | 'learning' | 'recruit'
+type TabKey = 'risk' | 'learning' | 'recruit' | 'ai'
 interface Tab { key: TabKey; label: string; count?: number }
 
 defineProps<{
@@ -30,7 +30,8 @@ function onClick(k: TabKey) { emit('change', k) }
 <style scoped>
 .pt-tab-bar {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+  /* 01A 加了「AI 解读」页签 → 4 列；原来 3 列时第 4 个会折到第二行 */
+  grid-template-columns: repeat(4, 1fr);
   border-bottom: 2px solid var(--ink, #1A1714);
   background: var(--paper, #FAF7F0);
 }
