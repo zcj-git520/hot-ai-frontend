@@ -82,6 +82,8 @@
          路径列表（印张式）
          ============================================================ -->
     <section class="py-10">
+      <div class="lp-layout">
+        <div class="lp-main">
       <div v-if="loading" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-12">
         <div v-for="i in 6" :key="i" class="border-t-2 border-ink pt-7">
           <div class="h-3 w-20 bg-paper-deep mb-5"></div>
@@ -192,6 +194,14 @@
         </nav>
       </div>
 
+        </div>
+
+        <!-- 02C：右侧边栏「为你推荐」（学习规划师子代理） -->
+        <aside class="lp-aside">
+          <AiRecommendCard :profession="userProfession" />
+        </aside>
+      </div>
+
       <!-- 返回 -->
       <div class="mt-12 pt-8 border-t border-rule-soft flex flex-col sm:flex-row items-center justify-center gap-4">
         <NuxtLink to="/" class="btn btn--ink">
@@ -213,7 +223,8 @@
 </template>
 
 <script setup lang="ts">
-import { learningPathApi } from '~/app/lib/api'
+import { learningPathApi, userApi } from '~/app/lib/api'
+import AiRecommendCard from '~/components/learning-path/AiRecommendCard.vue'
 
 definePageMeta({ layout: 'default' })
 
@@ -224,6 +235,8 @@ const total = ref(0)
 const paths = ref<any[]>([])
 const loading = ref(false)
 const error = ref('')
+/** 用户主职业（个人中心的 primary_profession）—— 02C 推荐卡要用 */
+const userProfession = ref('')
 
 const levels = [
   { id: 'all',         name: '全 部',  dot: '#9A8E7E' },
@@ -279,8 +292,19 @@ const loadPaths = async () => {
   }
 }
 
+async function loadUserProfession() {
+  try {
+    const profile: any = await userApi.getProfile()
+    const prefs = profile?.data?.preferences || profile?.preferences || {}
+    userProfession.value = String(prefs.primary_profession || '').trim()
+  } catch (e) {
+    // 未登录 / 拉取失败 → 不显示推荐卡（卡片里会给引导）
+  }
+}
+
 onMounted(() => {
   loadPaths()
+  loadUserProfession()
 })
 
 const handleSearch = () => {
@@ -307,6 +331,12 @@ const scrollToTop = () => {
 </script>
 
 <style scoped>
+.lp-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+.lp-main { min-width: 0; }
+@media (min-width: 1280px) {
+  .lp-layout { grid-template-columns: minmax(0, 1fr) 20rem; align-items: start; }
+  .lp-aside { position: sticky; top: 6rem; }
+}
 .line-clamp-2 {
   display: -webkit-box;
   -webkit-line-clamp: 2;

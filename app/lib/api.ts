@@ -587,4 +587,43 @@ export const adminApi = {
   },
 }
 
+
+// ============================================================
+// AI 能力接口 —— 走 /api/ai/ 前缀（nginx → agent 服务）
+// ============================================================
+
+// ⚠️ apiClient 默认 timeout 10s；AI 解读 / 学习推荐是**一次模型调用**（可能几十秒）
+// → 单独给 120s（agent 侧能力层的 timeout_s 是 120）。
+const AI_LONG_TIMEOUT = 120000
+
+export const aiApi = {
+  /** 职业 AI 解读（PRD B1）—— POST /api/ai/analysis → 信封 data: {profession, analysis, …} */
+  analysis(profession: string, userProfile?: string) {
+    return apiClient.post(
+      '/api/ai/analysis',
+      { profession, ...(userProfile ? { user_profile: userProfile } : {}) },
+      { timeout: AI_LONG_TIMEOUT },
+    )
+  },
+  /** 学习路径推荐（PRD C1）—— POST /api/ai/recommend */
+  recommend(payload: {
+    user_profession: string
+    learning_goals?: string[]
+    target_days?: number
+  }) {
+    return apiClient.post('/api/ai/recommend', payload, { timeout: AI_LONG_TIMEOUT })
+  },
+  /** 按天 AI 成本 —— 必须带 X-Costs-Token 头（没配 / 不对 → 403） */
+  costs(date: string, token: string) {
+    return apiClient.get('/api/ai/costs', {
+      params: { date },
+      headers: { 'X-Costs-Token': token },
+    })
+  },
+  /** 健康态 —— 含 harness_degraded（降级时助手在用旧内核） */
+  health() {
+    return apiClient.get('/api/ai/health')
+  },
+}
+
 export default apiClient

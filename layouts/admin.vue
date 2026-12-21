@@ -14,6 +14,7 @@ const routeToKey: Array<{ prefix: string; key: string }> = [
   { prefix: '/admin/users',         key: 'users' },
   { prefix: '/admin/learning-paths', key: 'courses' }, // 高级课程管理归在「课 程」下
   { prefix: '/admin/course-import', key: 'course-import' },
+  { prefix: '/admin/ai-costs',      key: 'ai-costs' },
 ]
 
 const route = useRoute()

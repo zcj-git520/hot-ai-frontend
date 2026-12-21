@@ -87,6 +87,10 @@
           :streaming-text="streamingText"
           :live-steps="liveSteps"
           :context="context"
+          :degraded="degraded"
+          :summary="summary"
+          :summary-upto="summaryUpto"
+          @send="onSend"
         />
 
         <Composer :streaming="streaming" :error="error" @send="onSend" />
@@ -116,6 +120,9 @@ defineProps<{
   visibleConversations: AssistantConversation[]
   conversationId: string
   context?: AssistantContext | null
+  degraded?: boolean
+  summary?: string
+  summaryUpto?: number
 }>()
 
 const emit = defineEmits<{

@@ -59,6 +59,10 @@ export interface AssistantStep {
   summary?: string
   /** 模型给的参数，渲染成给人看的一行，如 name="程序员" */
   args_text?: string
+  /** 模型给的参数（dict）—— task 那一步的 subagent_type 在这里 */
+  args?: Record<string, any>
+  /** 05B：子代理内部的步骤（只有 task 那一步有） */
+  children?: AssistantStep[]
 }
 
 export interface AssistantConversation {
@@ -99,6 +103,11 @@ const createAssistant = () => {
   /** 用户当前正在读的内容（文章等），随请求发给助手 */
   const context = ref<AssistantContext | null>(null)
   const error = ref('')
+  /** 04C：harness 是否降级（true → 每条回答下挂「备用引擎」小标） */
+  const degraded = ref(false)
+  /** 07A：会话的前情摘要 + 它覆盖到第几条消息（压缩水位线） */
+  const summary = ref('')
+  const summaryUpto = ref(0)
 
   const apiBase = () => `${API_BASE_URL}/api/ai`
 
@@ -134,6 +143,36 @@ const createAssistant = () => {
     return [...local, ...server]
   })
 
+  /** 04C：读 harness 降级状态（失败时不误报，保持原值）。 */
+  async function loadHealth() {
+    try {
+      const res: any = await $fetch(`${apiBase()}/health`)
+      degraded.value = Boolean(res?.harness_degraded)
+    } catch (e) {
+      // 拿不到健康态 → 保持原值
+    }
+  }
+
+  /** 07A：读会话的前情摘要 + 水位线。 */
+  async function loadSummary(id: string) {
+    if (!id) {
+      summary.value = ''
+      summaryUpto.value = 0
+      return
+    }
+    try {
+      const res: any = await $fetch(`${apiBase()}/conversations/${id}/summary`, {
+        headers: authHeaders(),
+      })
+      const data = res?.data || {}
+      summary.value = String(data.summary || '')
+      summaryUpto.value = Number(data.summary_upto_count || 0)
+    } catch (e) {
+      summary.value = ''
+      summaryUpto.value = 0
+    }
+  }
+
   async function loadConversations() {
     try {
       const res: any = await $fetch(`${apiBase()}/conversations`, { headers: authHeaders() })
@@ -153,6 +192,7 @@ const createAssistant = () => {
     } catch (e) {
       messages.value = []
     }
+    await loadSummary(id)
   }
 
   // 并发去重：toggle()（开抽屉）和 send()（发第一条消息）可能几乎同时触发建会话。
@@ -215,6 +255,8 @@ const createAssistant = () => {
         conversationId.value = res?.data?.id ?? ''
         trackConversation(conversationId.value)
         messages.value = []
+        summary.value = ''
+        summaryUpto.value = 0
         await loadConversations()
         return conversationId.value
       } catch (e) {
@@ -239,6 +281,7 @@ const createAssistant = () => {
 
     error.value = ''
     messages.value.push({ role: 'user', content })
+    loadHealth()
     streaming.value = true
     streamingText.value = ''
     activeTool.value = ''
@@ -337,6 +380,8 @@ const createAssistant = () => {
             })
           }
           streamingText.value = ''
+          // 07A：这一轮可能触发了压缩（水位线变了）→ 刷新前情摘要
+          loadSummary(conversationId.value)
         } else if (evt?.type === 'error') {
           error.value = evt.message ?? '出错了'
         }
@@ -434,6 +479,7 @@ const createAssistant = () => {
   function toggle() {
     open.value = !open.value
     if (!open.value) return
+    loadHealth()
     if (!conversationId.value) newConversation()
     else loadConversations()
   }
@@ -450,6 +496,9 @@ const createAssistant = () => {
     activeTool,
     steps,
     error,
+    degraded,
+    summary,
+    summaryUpto,
     loadConversations,
     openConversation,
     newConversation,

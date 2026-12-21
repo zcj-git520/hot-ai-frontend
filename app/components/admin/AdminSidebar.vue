@@ -20,6 +20,7 @@ const navItems = [
   { key: 'professions',   label: '职 业', seal: '业', path: '/admin/professions' },
   { key: 'users',         label: '订 户', seal: '人', path: '/admin/users' },
   { key: 'course-import', label: '导 入', seal: '入', path: '/admin/course-import' },
+  { key: 'ai-costs',      label: '成 本', seal: '费', path: '/admin/ai-costs' },
 ]
 
 function isActive(item: typeof navItems[number]): boolean {

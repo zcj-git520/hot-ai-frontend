@@ -200,6 +200,9 @@
       :visible-conversations="visibleConversations"
       :conversation-id="conversationId"
       :context="context"
+      :degraded="degraded"
+      :summary="summary"
+      :summary-upto="summaryUpto"
       @close="open = false"
       @send="send"
       @new="newConversation"
@@ -223,7 +226,7 @@ const route = useRouter().currentRoute
 // Vue 的模板 ref 解包只发生在「渲染上下文顶层」，
 // 嵌套在普通对象里的 ref 拿到的是 Ref 对象本身（:open 会恒为真）。
 // 顶层解构（跟上面 useAuth() 一样）才是响应式的正确姿势。
-const { open, messages, streaming, streamingText, steps, error, conversations, visibleConversations, conversationId, context, send, toggle, newConversation, clearConversation, openConversation, deleteConversation } = useAssistant()
+const { open, messages, streaming, streamingText, steps, error, conversations, visibleConversations, conversationId, context, degraded, summary, summaryUpto, send, toggle, newConversation, clearConversation, openConversation, deleteConversation } = useAssistant()
 
 onMounted(() => {
   restoreAuth()
