@@ -5,7 +5,7 @@
     <nav class="pt-8 pb-3 text-[11px] font-mono tracking-[0.18em] uppercase text-ink-mute flex items-center gap-2 flex-wrap">
       <NuxtLink to="/" class="underline-draw">头版</NuxtLink>
       <span class="text-vermillion">·</span>
-      <NuxtLink to="/articles" class="underline-draw">卷一 · 资讯</NuxtLink>
+      <NuxtLink :to="backTo" class="underline-draw">卷一 · 资讯</NuxtLink>
       <span class="text-vermillion">·</span>
       <span class="text-ink truncate max-w-[28rem]">{{ article?.title || '文章详情' }}</span>
     </nav>
@@ -19,7 +19,7 @@
     </div>
 
     <!-- 详情主体 - 委托给 ArticleReader -->
-    <ArticleReader v-else-if="article" :article="article" />
+    <ArticleReader v-else-if="article" :article="article" :back-to="backTo" />
 
     <!-- 就这条问：带着这篇文章打开助手 -->
     <div v-if="article" class="mt-8 flex items-center gap-3 flex-wrap">
@@ -45,7 +45,7 @@
         这篇文章可能已被删除，或链接已失效。请返回资讯列表继续翻阅。
       </p>
       <div class="mt-9">
-        <NuxtLink to="/articles" class="btn btn--ink">
+        <NuxtLink :to="backTo" class="btn btn--ink">
           返 回 资 讯 列 表
           <span class="arrow">→</span>
         </NuxtLink>
@@ -56,10 +56,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { articleApi } from '~/app/lib/api'
 import ArticleReader from '~/app/components/article/ArticleReader.vue'
 import { useAssistant } from '~/composables/useAssistant'
+import { buildListLink, parseListState } from '~/app/lib/articleListState'
 import type { Article } from '~/types/article'
 
 definePageMeta({ layout: 'default' })
@@ -68,6 +69,13 @@ const route = useRoute()
 
 const article = ref<Article | null>(null)
 const loading = ref(true)
+
+/**
+ * 「返回资讯列表」的目标地址。
+ * 列表页把页码 / 分类 / 搜索词写进了 URL（?page=3&category=ai），
+ * 这里原样带回列表页 —— 否则返回永远落在第 1 页。
+ */
+const backTo = computed(() => buildListLink(parseListState(route.query as Record<string, any>)))
 
 // 助手跟文章打通：把这篇塞进上下文，用户问「这条」时助手知道是哪条
 const { setContext, toggle, open: assistantOpen } = useAssistant()

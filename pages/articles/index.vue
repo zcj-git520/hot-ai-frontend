@@ -33,16 +33,16 @@
           <div class="flex items-end gap-3">
             <input
               id="article-search"
-              v-model="searchKeyword"
+              v-model="keywordInput"
               type="text"
               class="field flex-1"
               placeholder="如：GPT-5 / 设计师 / 多模态"
               @keyup.enter="handleSearch"
             />
             <button
-              v-if="searchKeyword"
+              v-if="keywordInput"
               type="button"
-              @click="clearSearch"
+              @click="handleClearSearch"
               class="btn btn--ghost btn--sm"
               aria-label="清空"
             >
@@ -132,7 +132,7 @@
           />
 
           <h2 class="headline headline--md mt-5 text-balance">
-            <NuxtLink :to="`/articles/${article.id}`" class="hover:text-vermillion transition-colors">
+            <NuxtLink :to="articleLink(article.id)" class="hover:text-vermillion transition-colors">
               {{ article.title }}
             </NuxtLink>
           </h2>
@@ -145,7 +145,7 @@
             <span>来 源 · {{ article.source_name }}</span>
             <span class="flex items-center gap-4">
               <span v-if="article.view_count">{{ formatNumber(article.view_count) }} 阅</span>
-              <NuxtLink :to="`/articles/${article.id}`" class="text-ink underline-draw">阅全文 →</NuxtLink>
+              <NuxtLink :to="articleLink(article.id)" class="text-ink underline-draw">阅全文 →</NuxtLink>
             </span>
           </div>
         </article>
@@ -164,7 +164,7 @@
         <nav class="flex items-center gap-2 flex-wrap">
           <button
             type="button"
-            @click="goToPage(currentPage - 1)"
+            @click="handlePage(currentPage - 1)"
             :disabled="currentPage === 1"
             class="btn btn--ghost btn--sm disabled:opacity-30"
           >
@@ -175,7 +175,7 @@
             <button
               v-else
               type="button"
-              @click="goToPage(page as number)"
+              @click="handlePage(page as number)"
               :class="['min-w-[2.5rem] h-9 px-2 text-[13px] font-mono border tracking-wider transition-colors',
                        currentPage === page
                          ? 'bg-ink text-paper-soft border-ink'
@@ -186,7 +186,7 @@
           </template>
           <button
             type="button"
-            @click="goToPage(currentPage + 1)"
+            @click="handlePage(currentPage + 1)"
             :disabled="currentPage === totalPages"
             class="btn btn--ghost btn--sm disabled:opacity-30"
           >
@@ -217,41 +217,28 @@
 
 <script setup lang="ts">
 import { articleApi } from '~/app/lib/api'
+import { useArticleListState } from '~/app/composables/useArticleListState'
+import type { ArticleListState } from '~/app/lib/articleListState'
 import AiBadge from '~/components/ai/AiBadge.vue'
 
 definePageMeta({ layout: 'default' })
 
-const activeCategory = ref('all')
-const searchKeyword = ref('')
-const currentPage = ref(1)
-const pageSize = ref(10)
+const route = useRoute()
+const router = useRouter()
+
+const pageSize = 10
+const articles = ref<any[]>([])
 const totalCount = ref(0)
 const totalPages = ref(0)
-const loading = ref(false)
 
-const { data: categories } = await useFetch('/api/articles/categories', {
-  transform: (data: any) => data?.data || data || [],
-})
-
-const buildQuery = () => {
-  const params: any = {
-    page: currentPage.value,
-    page_size: pageSize.value,
-  }
-  if (activeCategory.value !== 'all') params.category = activeCategory.value
-  if (searchKeyword.value) params.keyword = searchKeyword.value
-  return params
-}
-
-const articles = ref<any[]>([])
-
-const fetchArticles = async () => {
-  loading.value = true
+/** 按状态取数 —— 状态（页码 / 分类 / 关键词）变了就重取。 */
+const fetchList = async (state: ArticleListState) => {
   try {
     const res: any = await articleApi.getList({
-      page: buildQuery().page,
-      pageSize: buildQuery().page_size,
-      category: buildQuery().category,
+      page: state.page,
+      pageSize,
+      category: state.category !== 'all' ? state.category : undefined,
+      keyword: state.keyword || undefined,
     })
     const data = res?.data || res
     articles.value = data?.articles || []
@@ -259,49 +246,35 @@ const fetchArticles = async () => {
     totalPages.value = data?.total_pages || 0
   } catch (err) {
     console.error('获取文章列表失败:', err)
-  } finally {
-    loading.value = false
   }
 }
 
-const { data: initial } = await useAsyncData('articles-initial', () => articleApi.getList({
-  page: 1,
-  pageSize: pageSize.value,
-}), {
-  transform: (res: any) => {
-    const data = res?.data || res
-    return {
-      articles: data?.articles || [],
-      total: data?.total || 0,
-      totalPages: data?.total_pages || 0,
-    }
-  },
+// 先建状态机（首屏取数立刻发出），再取分类表 —— 两个请求并行
+const {
+  currentPage,
+  activeCategory,
+  keywordInput,
+  loading,
+  goToPage,
+  setCategory,
+  setKeyword,
+  clearKeyword,
+  articleLink,
+} = useArticleListState({ route, router, fetchList })
+
+const { data: categories } = await useFetch('/api/articles/categories', {
+  transform: (data: any) => data?.data || data || [],
 })
-articles.value = initial.value?.articles || []
-totalCount.value = initial.value?.total || 0
-totalPages.value = initial.value?.totalPages || 0
 
-const handleCategoryChange = async (category: string) => {
-  activeCategory.value = category
-  currentPage.value = 1
-  await fetchArticles()
-}
+const handleCategoryChange = (category: string) => setCategory(category)
 
-const handleSearch = async () => {
-  currentPage.value = 1
-  await fetchArticles()
-}
+const handleSearch = () => setKeyword(keywordInput.value)
 
-const clearSearch = async () => {
-  searchKeyword.value = ''
-  currentPage.value = 1
-  await fetchArticles()
-}
+const handleClearSearch = () => clearKeyword()
 
-const goToPage = async (page: number) => {
+const handlePage = async (page: number) => {
   if (page < 1 || page > totalPages.value || page === currentPage.value) return
-  currentPage.value = page
-  await fetchArticles()
+  await goToPage(page)
   if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 

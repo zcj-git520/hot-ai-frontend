@@ -74,8 +74,32 @@
       :primary-profession="primaryProfession"
     />
 
+    <!-- 相关工具（来自 article_tool_relation，≤3 张迷你卡）—— 位于 RelevanceBar 之后、footer 之前 -->
+    <section
+      v-if="!article.is_locked && relatedTools.length"
+      class="related-tools ignore"
+      data-testid="article-related-tools"
+    >
+      <h3 class="related-tools__title">相关工具</h3>
+      <div class="related-tools__list">
+        <NuxtLink
+          v-for="tool in relatedTools"
+          :key="tool.id"
+          :to="`/tools/${tool.slug}`"
+          class="related-tool no-underline-on-hover"
+        >
+          <span class="related-tool__icon" aria-hidden="true">{{ toolIcon(tool) }}</span>
+          <span class="related-tool__body">
+            <span class="related-tool__name">{{ tool.name }}</span>
+            <span v-if="tool.description" class="related-tool__desc">{{ tool.description }}</span>
+          </span>
+          <span class="related-tool__arrow" aria-hidden="true">→</span>
+        </NuxtLink>
+      </div>
+    </section>
+
     <footer class="reader-footer ignore">
-      <NuxtLink to="/articles" class="back-link">← 返 回 资 讯 列 表</NuxtLink>
+      <NuxtLink :to="backTo" class="back-link">← 返 回 资 讯 列 表</NuxtLink>
       <a v-if="article.original_url && !article.is_locked" :href="article.original_url" target="_blank" rel="noopener noreferrer" class="original-link">
         查 看 原 文 →
       </a>
@@ -119,8 +143,10 @@ const props = withDefaults(
     showProgress?: boolean
     showToolbar?: boolean
     maxWidth?: 'sm' | 'md' | 'lg' | 'xl'
+    /** 「返回资讯列表」的目标地址 —— 带列表状态，页码不丢 */
+    backTo?: string
   }>(),
-  { showProgress: true, showToolbar: true, maxWidth: 'md' }
+  { showProgress: true, showToolbar: true, maxWidth: 'md', backTo: '/articles' }
 )
 
 const { fontSize, theme } = useReaderPrefs()
@@ -154,6 +180,21 @@ const hasStats = computed(() =>
   Boolean(props.article.view_count || props.article.like_count || props.article.comment_count)
 )
 
+// 相关工具（详情接口已返回，≤3 张迷你卡；空数组/缺省 → 不渲染区块）
+const relatedTools = computed(() => {
+  const list = props.article.related_tools
+  if (!Array.isArray(list)) return []
+  return list
+    .filter((t) => !!t && typeof t === 'object' && !!t.slug && !!t.name)
+    .slice(0, 3)
+})
+
+function toolIcon(tool: { name?: string; icon?: string }): string {
+  const icon = (tool.icon || '').trim()
+  if (icon) return icon
+  return (tool.name || '').charAt(0) || '·'
+}
+
 const readingTime = computed(() =>
   Math.max(0, Math.round((props.article.content?.length || 0) / 400))
 )
@@ -180,8 +221,10 @@ onMounted(async () => {
 })
 
 onMounted(async () => {
+  // 未登录直接跳过 —— 文章是公开内容，不能因为「查个个性化」触发 401 而跳登录页
+  if (typeof window === 'undefined' || !localStorage.getItem('token')) return
   try {
-    const profile: any = await userApi.getProfile()
+    const profile: any = await userApi.getProfile({ skipAuthRedirect: true })
     // 拦截器已经把 {code,message,data} 解成了 data 本身，顶层就是对象；
     // 但历史调用点有的仍带 data 层，所以双路径兜底
     const prefs = profile?.data?.preferences || profile?.preferences || {}
@@ -361,6 +404,62 @@ function onTranslateClick() {
 .empty-body { text-align: center; padding: 60px 0; color: var(--reader-muted); }
 .empty-text { font-size: 18px; margin: 0 0 12px; font-style: italic; }
 .empty-link { color: var(--reader-accent); text-decoration: none; border-bottom: 1px solid var(--reader-accent); }
+/* 相关工具迷你卡 */
+.related-tools { margin-top: 32px; padding-top: 18px; border-top: 1px solid var(--reader-border); }
+.related-tools__title {
+  margin: 0 0 12px;
+  font-family: 'Noto Serif SC', serif;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  color: var(--reader-fg);
+}
+.related-tools__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.related-tool {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--reader-border);
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.18);
+  color: var(--reader-fg);
+  text-decoration: none;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+.related-tool:hover { border-color: var(--reader-fg); background: rgba(255, 255, 255, 0.34); }
+.related-tool__icon {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--reader-fg);
+  font-size: 15px;
+  line-height: 1;
+}
+.related-tool__body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.related-tool__name {
+  font-family: 'Noto Serif SC', serif;
+  font-weight: 700;
+  font-size: 13.5px;
+  color: var(--reader-fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.related-tool__desc {
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--reader-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.related-tool__arrow { flex-shrink: 0; color: var(--reader-accent); font-size: 13px; }
+
 .reader-footer { display: flex; justify-content: space-between; padding-top: 24px; margin-top: 40px; border-top: 2px solid var(--reader-fg); font-size: 13px; font-family: 'Noto Serif SC', serif; letter-spacing: 0.08em; }
 .back-link, .original-link { color: var(--reader-fg); text-decoration: none; }
 .back-link:hover, .original-link:hover { color: var(--reader-accent); }

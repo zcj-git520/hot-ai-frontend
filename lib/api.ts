@@ -78,18 +78,22 @@ const setupInterceptors = (client: typeof apiClient) => {
         }
 
         switch (error.response.status) {
-          case 401:
-            // 未授权，清除本地认证信息并跳转到登录页
-            if (typeof window !== 'undefined') {
+          case 401: {
+            // 只在「本来带着 token 但已失效」时才清登录态并跳登录页。
+            // 未登录浏览公开页面时，可选接口（如 user/profile）返回 401
+            // 不能把访客踢去登录；带 skipAuthRedirect 的请求同样只静默失败。
+            const cfg = error.config as any
+            const hadToken = typeof window !== 'undefined' && !!localStorage.getItem('token')
+            if (hadToken && !cfg?.skipAuthRedirect) {
               localStorage.removeItem('token')
               localStorage.removeItem('refreshToken')
               localStorage.removeItem('user')
-              // 如果在客户端，跳转到登录页
-              if (process.client) {
+              if (process.client && window.location.pathname !== '/login') {
                 window.location.href = '/login'
               }
             }
             break
+          }
           case 403:
             console.error('无权限访问')
             break
@@ -321,8 +325,8 @@ export const authApi = {
 }
 
 export const userApi = {
-  getProfile() {
-    return apiClient.get('/api/user/profile')
+  getProfile(config?: Record<string, any>) {
+    return apiClient.get('/api/user/profile', config)
   },
   updateProfile(data: any) {
     return apiClient.put('/api/user/profile', data)

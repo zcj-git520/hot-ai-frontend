@@ -121,6 +121,28 @@
               </li>
             </ul>
           </div>
+
+          <!-- 推荐工具（该章 tools，恒存在可 []；为空不渲染本区块） -->
+          <div v-if="recommendedTools.length">
+            <div class="kicker kicker--moss mb-3">推荐工具</div>
+            <div class="space-y-2.5">
+              <NuxtLink
+                v-for="t in recommendedTools"
+                :key="t.id ?? t.slug"
+                :to="`/tools/${t.slug}`"
+                class="group no-underline-on-hover flex items-center gap-2.5 border border-rule-soft bg-paper-soft px-3 py-2 transition-colors hover:border-ink"
+              >
+                <span class="text-[16px] leading-none shrink-0" aria-hidden="true">{{ (t.icon || '').trim() || (t.name || '·').charAt(0) }}</span>
+                <span class="min-w-0">
+                  <span class="block font-serif font-bold text-[13px] text-ink transition-colors group-hover:text-vermillion">
+                    {{ t.name }}
+                  </span>
+                  <span v-if="t.note" class="block font-mono text-[10px] text-ink-mute mt-0.5">{{ t.note }}</span>
+                </span>
+                <span class="ml-auto text-[11px] text-ink-mute">→</span>
+              </NuxtLink>
+            </div>
+          </div>
         </aside>
       </div>
 
@@ -187,6 +209,7 @@
 </template>
 
 <script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
 import { marked } from 'marked'
 import LockNotice from '~/app/components/article/LockNotice.vue'
 import ContentTypeBadge from '~/app/components/course/ContentTypeBadge.vue'
@@ -262,6 +285,13 @@ const renderedContent = computed(() => {
     console.error('Markdown 解析失败:', e)
     return chapter.value.content
   }
+})
+
+// 推荐工具：来自章节列表接口该章的 tools（可能缺失 / []）
+const recommendedTools = computed<any[]>(() => {
+  const raw = chapter.value?.tools
+  if (!Array.isArray(raw)) return []
+  return raw.filter((t: any) => t && typeof t === 'object' && !!t.slug && !!t.name)
 })
 
 const externalLinks = computed(() => {

@@ -19,6 +19,14 @@ export interface Article {
   like_count?: number
   tags?: string[]
   original_url?: string
+  /** 相关工具（≤3，仅在线工具；来自 article_tool_relation） */
+  related_tools?: Array<{
+    id: number
+    name: string
+    slug: string
+    icon?: string
+    description?: string
+  }>
 
   // ===== 访问控制 (由后端 access 引擎在响应时填充) =====
   access_level?: number           // DB 字段：0=游客 1=登录 2=会员

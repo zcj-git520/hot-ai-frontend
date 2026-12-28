@@ -77,18 +77,22 @@ const setupInterceptors = (client: typeof apiClient) => {
         }
 
         switch (error.response.status) {
-          case 401:
-            // 未授权，清除本地认证信息并跳转到登录页
-            if (typeof window !== 'undefined') {
+          case 401: {
+            // 只在「本来带着 token 但已失效」时才清登录态并跳登录页。
+            // 未登录浏览公开页面（文章/学习路径等）时，可选接口（如 user/profile）返回 401
+            // 不能把访客踢去登录；带 skipAuthRedirect 的请求同样只静默失败。
+            const cfg = error.config as any
+            const hadToken = typeof window !== 'undefined' && !!localStorage.getItem('token')
+            if (hadToken && !cfg?.skipAuthRedirect) {
               localStorage.removeItem('token')
               localStorage.removeItem('refreshToken')
               localStorage.removeItem('user')
-              // 如果在客户端，跳转到登录页
-              if (process.client) {
+              if (process.client && window.location.pathname !== '/login') {
                 window.location.href = '/login'
               }
             }
             break
+          }
           case 403:
             console.error('无权限访问')
             break
@@ -114,7 +118,7 @@ export const articleApi = {
   getCategories() {
     return apiClient.get('/api/articles/categories')
   },
-  getList(params?: { page?: number; pageSize?: number; category?: string }) {
+  getList(params?: { page?: number; pageSize?: number; category?: string; keyword?: string }) {
     // Convert camelCase to snake_case for backend compatibility
     const backendParams: any = {
       page: params?.page || 1,
@@ -122,6 +126,10 @@ export const articleApi = {
     }
     if (params?.category) {
       backendParams.category = params.category
+    }
+    // 关键词：后端按标题/摘要模糊匹配 —— 不传的话搜索框等于摆设
+    if (params?.keyword) {
+      backendParams.keyword = params.keyword
     }
     return apiClient.get('/api/articles', { params: backendParams })
   },
@@ -164,13 +172,15 @@ export const professionApi = {
 
 // Admin Profession API - 管理后台职业接口
 export const adminProfessionApi = {
-  getList(params?: { page?: number; pageSize?: number; risk_level?: string; search?: string }) {
+  getList(params?: { page?: number; pageSize?: number; risk_level?: string; search?: string; keyword?: string }) {
     const backendParams: any = {
       page: params?.page || 1,
       page_size: params?.pageSize || 12,
     }
     if (params?.risk_level) backendParams.risk_level = params.risk_level
     if (params?.search) backendParams.search = params.search
+    // 后端 admin /professions 列表的模糊搜索参数名是 keyword（不是 search）
+    if (params?.keyword) backendParams.keyword = params.keyword
     return adminApiClient.get('/professions', { params: backendParams })
   },
   getById(id: string | number) {
@@ -282,16 +292,44 @@ export const toolApi = {
   getCategories() {
     return apiClient.get('/api/tools/categories')
   },
-  getList(params?: { page?: number; pageSize?: number; category?: number; search?: string }) {
+  getList(params?: {
+    page?: number
+    pageSize?: number
+    categoryId?: number
+    /** 旧名兼容 = categoryId */
+    category?: number
+    /** free | freemium | paid | opensource */
+    pricingModel?: string
+    /** beginner | intermediate | advanced */
+    difficulty?: string
+    /** tool_tags.slug */
+    tag?: string
+    search?: string
+    /** hot | popularity | rating | created_at | name */
+    sortBy?: string
+    order?: 'asc' | 'desc'
+  }) {
     // 将 camelCase 转换为 snake_case 以匹配后端参数
     const backendParams: any = {}
     if (params) {
       if (params.page !== undefined) backendParams.page = params.page
       if (params.pageSize !== undefined) backendParams.page_size = params.pageSize
-      if (params.category !== undefined) backendParams.category_id = params.category
+      const categoryId = params.categoryId ?? params.category
+      if (categoryId !== undefined) backendParams.category_id = categoryId
+      if (params.pricingModel) backendParams.pricing_model = params.pricingModel
+      if (params.difficulty) backendParams.difficulty = params.difficulty
+      if (params.tag) backendParams.tag = params.tag
       if (params.search !== undefined && params.search !== '') backendParams.search = params.search
+      if (params.sortBy) backendParams.sort_by = params.sortBy
+      if (params.order) backendParams.order = params.order
     }
     return apiClient.get('/api/tools', { params: backendParams })
+  },
+  getRecommend(profession?: string | number) {
+    if (profession === undefined || profession === '') {
+      return apiClient.get('/api/tools/recommend')
+    }
+    return apiClient.get('/api/tools/recommend', { params: { profession } })
   },
   getById(slug: string) {
     return apiClient.get(`/api/tools/${slug}`)
@@ -320,8 +358,8 @@ export const authApi = {
 }
 
 export const userApi = {
-  getProfile() {
-    return apiClient.get('/api/user/profile')
+  getProfile(config?: Record<string, any>) {
+    return apiClient.get('/api/user/profile', config)
   },
   updateProfile(data: any) {
     return apiClient.put('/api/user/profile', data)
@@ -331,6 +369,22 @@ export const userApi = {
   },
   changePassword(data: { old_password: string; new_password: string }) {
     return apiClient.post('/api/user/change-password', data)
+  },
+  /** 收藏列表 —— GET /api/user/favorites（data: FavoriteListData） */
+  getFavorites(params?: { type?: string; page?: number; pageSize?: number }) {
+    const p: any = {}
+    if (params?.type) p.type = params.type
+    if (params?.page !== undefined) p.page = params.page
+    if (params?.pageSize !== undefined) p.page_size = params.pageSize
+    return apiClient.get('/api/user/favorites', { params: p })
+  },
+  /** 收藏（type='tool' 时 target_id = tools.id 的字符串）；重复收藏幂等 200；data.favorite.id 是 favorite 行 id */
+  addFavorite(data: { type: string; target_id: string; target_title?: string; target_summary?: string; tags?: string[]; note?: string }) {
+    return apiClient.post('/api/user/favorites', data)
+  },
+  /** 取消收藏 —— :id 必须是 favorite 行 id（data.favorite.id / items[].id），不是 tool id；传 tool id 会 404 */
+  removeFavorite(id: string) {
+    return apiClient.delete(`/api/user/favorites/${encodeURIComponent(id)}`)
   },
 }
 
@@ -486,19 +540,63 @@ export const adminApi = {
   },
 
   tool: {
-    // 获取工具列表
-    getPendingTools(params?: { page?: number; pageSize?: number; search?: string; review_status?: string }) {
+    // 获取工具列表（T14：统一 GET /tools，/tools/pending 为同 handler 的兼容别名）
+    getList(params?: {
+      page?: number
+      pageSize?: number
+      search?: string
+      review_status?: string
+      category_id?: number
+      status?: number
+    }) {
       const backendParams: any = {}
       if (params?.page) backendParams.page = params.page
       if (params?.pageSize) backendParams.page_size = params.pageSize
       if (params?.search) backendParams.search = params.search
       if (params?.review_status) backendParams.review_status = params.review_status
-      return adminApiClient.get('/tools/pending', { params: backendParams })
+      if (params?.category_id !== undefined) backendParams.category_id = params.category_id
+      if (params?.status !== undefined) backendParams.status = params.status
+      return adminApiClient.get('/tools', { params: backendParams })
     },
 
-    // 获取工具详情（含审核历史）
+    // 旧名兼容：直接走 /tools（等价于 /tools/pending 别名）
+    getPendingTools(params?: { page?: number; pageSize?: number; search?: string; review_status?: string }) {
+      return adminApi.tool.getList(params)
+    },
+
+    // 新建工具 → data:{success:true, id, tool}
+    createTool(data: any) {
+      return adminApiClient.post('/tools', data)
+    },
+
+    // 更新工具（部分更新）→ data:{success:true}
+    updateTool(id: string | number, data: any) {
+      return adminApiClient.put(`/tools/${id}`, data)
+    },
+
+    // 软删除工具 → data:{success:true}
+    deleteTool(id: string | number) {
+      return adminApiClient.delete(`/tools/${id}`)
+    },
+
+    // 获取工具详情（含审核历史 reviews）→ data:{tool, reviews}
     getToolDetail(id: string | number) {
       return adminApiClient.get(`/tools/${id}`)
+    },
+
+    // 关联编辑：GET 四类关联（带展示名便利键）
+    getRelations(id: string | number) {
+      return adminApiClient.get(`/tools/${id}/relations`)
+    },
+
+    // 关联编辑：PUT 四键各自整体替换 → data:{success:true}
+    updateRelations(id: string | number, data: any) {
+      return adminApiClient.put(`/tools/${id}/relations`, data)
+    },
+
+    // AI 文章关联确认：source ai → manual（幂等）；无关联行 → 404 relation not found
+    confirmArticleRelation(toolId: string | number, articleId: string | number) {
+      return adminApiClient.post(`/tools/${toolId}/articles/${articleId}/confirm`)
     },
 
     // 审核通过
@@ -623,6 +721,12 @@ export const aiApi = {
   /** 健康态 —— 含 harness_degraded（降级时助手在用旧内核） */
   health() {
     return apiClient.get('/api/ai/health')
+  },
+  /** D1 工具用法 —— POST /api/ai/tool-usage，body 只传 { tool_slug }。
+   *  agent 硬截止 20s（超时返回 source='fallback'），前端 30s 兜底（apiClient 默认 10s，必须单独传 timeout）。
+   *  缺 slug / 未知 slug 是 HTTP 200 + code 400/404 → 拦截器会 reject（error.code=400/404），调用方按静态降级处理。 */
+  toolUsage(toolSlug: string) {
+    return apiClient.post('/api/ai/tool-usage', { tool_slug: toolSlug }, { timeout: 30000 })
   },
 }
 

@@ -113,6 +113,27 @@
               <p v-if="degraded" class="mt-1 font-mono text-[10px] tracking-[0.12em] text-ink-faint">备用引擎 · 非新内核</p>
             </div>
           </div>
+
+          <!-- T21：助手查到的工具卡片（steps[].tools / children[].tools，按 slug 去重） -->
+          <template v-if="messageTools(m.steps).length">
+            <div class="mt-4 border-t border-rule-soft pt-3">
+              <div class="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-mute">相关工具</div>
+              <div class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <NuxtLink
+                  v-for="t in messageTools(m.steps)"
+                  :key="t.slug"
+                  :to="`/tools/${t.slug}`"
+                  class="tool-card flex items-start gap-2.5 border border-rule-soft bg-paper-soft px-3 py-2 transition-colors hover:border-vermillion"
+                >
+                  <span class="shrink-0 mt-[1px] text-[16px] leading-none">{{ t.icon || '🔧' }}</span>
+                  <span class="min-w-0">
+                    <span class="block font-serif text-[13px] font-bold leading-snug text-ink">{{ t.name || t.slug }}</span>
+                    <span v-if="t.description" class="mt-0.5 block font-serif text-[11.5px] leading-[1.6] text-ink-mute">{{ t.description }}</span>
+                  </span>
+                </NuxtLink>
+              </div>
+            </div>
+          </template>
         </template>
       </div>
     </template>
@@ -168,8 +189,32 @@ import {
   toolLabel,
   type AssistantContext,
   type AssistantMessage,
-  type AssistantStep
+  type AssistantStep,
+  type AssistantToolCard
 } from '~/composables/useAssistant'
+
+/**
+ * 汇总一条回答里所有步骤（含子代理 children）的工具卡片，按 slug 去重。
+ * 旧消息 / 旧帧没有 tools 键 → 返回空数组，不渲染卡片区。
+ */
+function messageTools(steps?: AssistantStep[]): AssistantToolCard[] {
+  if (!Array.isArray(steps) || !steps.length) return []
+  const seen = new Set<string>()
+  const out: AssistantToolCard[] = []
+  const visit = (s: AssistantStep) => {
+    if (!s) return
+    if (Array.isArray(s.tools)) {
+      for (const t of s.tools) {
+        if (!t || !t.slug || seen.has(t.slug)) continue
+        seen.add(t.slug)
+        out.push(t)
+      }
+    }
+    if (Array.isArray(s.children)) s.children.forEach(visit)
+  }
+  steps.forEach(visit)
+  return out
+}
 
 const SUGGESTIONS = [
   '交互设计师这个岗位危险吗？',

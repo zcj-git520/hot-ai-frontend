@@ -136,10 +136,20 @@
 
         <hr class="rule" />
 
+        <!-- 我的工具箱（收藏的工具，type='tool'） -->
+        <MyToolbox
+          :items="toolboxItems"
+          :loading="toolboxLoading"
+          :removing-id="toolboxRemovingId"
+          @remove="cancelToolboxFavorite"
+        />
+
+        <hr class="rule" />
+
         <!-- 修改密码 -->
         <section id="password" class="pt-2">
           <div class="flex items-center gap-3 mb-6">
-            <span class="font-serif font-black text-seal text-[1.4rem] leading-none tracking-[0.04em]">叁</span>
+            <span class="font-serif font-black text-seal text-[1.4rem] leading-none tracking-[0.04em]">肆</span>
             <h3 class="font-serif font-bold text-[18px] tracking-[0.06em]">更 改 密 码</h3>
           </div>
 
@@ -192,18 +202,21 @@
 </template>
 
 <script setup lang="ts">
-import { userApi } from '~/app/lib/api'
+import { onMounted, ref } from 'vue'
+import { toolApi, userApi } from '~/app/lib/api'
 import { useAuth } from '~/composables/useAuth'
 import { useToast } from '~/composables/useToast'
 import MyDossier from '~/components/profile/MyDossier.vue'
+import MyToolbox from '~/components/profile/MyToolbox.vue'
+import { joinFavoriteTools, type ToolboxItem } from '~/app/lib/toolFavoritesView'
 
 definePageMeta({
   layout: 'default',
   middleware: 'auth'
 })
 
-const { user, logout, restoreAuth } = useAuth()
-const { toastSuccess, toastError } = useToast()
+const { user, token, logout, restoreAuth } = useAuth()
+const { toastSuccess, toastError, toastInfo } = useToast()
 
 const loading = ref(false)
 const submitting = ref(false)
@@ -221,6 +234,55 @@ const passwordForm = ref({
   new_password: '',
 })
 
+// 我的工具箱（收藏 type='tool'）
+const toolboxItems = ref<ToolboxItem[]>([])
+const toolboxLoading = ref(false)
+const toolboxRemovingId = ref<string | null>(null)
+
+const loadToolbox = async () => {
+  toolboxLoading.value = true
+  try {
+    const [favRes, toolsRes]: any[] = await Promise.all([
+      userApi.getFavorites({ type: 'tool', page: 1, pageSize: 100 }),
+      toolApi.getList({ page: 1, pageSize: 50 }),
+    ])
+    const items: any[] =
+      (Array.isArray(favRes?.items) && favRes.items) ||
+      (Array.isArray(favRes?.data?.items) && favRes.data.items) ||
+      []
+    const toolList: any[] =
+      (Array.isArray(toolsRes?.list) && toolsRes.list) ||
+      (Array.isArray(toolsRes?.data?.list) && toolsRes.data.list) ||
+      []
+    toolboxItems.value = joinFavoriteTools(items, toolList)
+  } catch {
+    // 失败静默：不影响个人中心其它区块
+    toolboxItems.value = []
+  } finally {
+    toolboxLoading.value = false
+  }
+}
+
+const cancelToolboxFavorite = async (item: ToolboxItem) => {
+  if (!item.favoriteId) return
+  toolboxRemovingId.value = item.favoriteId
+  try {
+    await userApi.removeFavorite(item.favoriteId)
+    toolboxItems.value = toolboxItems.value.filter((x) => x.toolId !== item.toolId)
+    toastSuccess('已取消收藏')
+  } catch (err: any) {
+    if (err?.code === 404) {
+      // 收藏行已不存在 —— 同样从本地移除
+      toolboxItems.value = toolboxItems.value.filter((x) => x.toolId !== item.toolId)
+      toastInfo('该收藏已不存在，已从工具箱移除')
+    } else {
+      toastError(err?.message || '取消收藏失败')
+    }
+  } finally {
+    toolboxRemovingId.value = null
+  }
+}
+
 const formatDate = (d: string) => {
   if (!d) return '—'
   const date = new Date(d)
@@ -231,6 +293,14 @@ onMounted(async () => {
   loading.value = true
   loadError.value = ''
   restoreAuth()
+
+  // 只在已登录时拉收藏（未登录不调，避免 401 被拦截器踢去 /login）
+  const loggedIn =
+    !!token.value ||
+    (typeof window !== 'undefined' && !!window.localStorage.getItem('token'))
+  if (loggedIn) {
+    void loadToolbox()
+  }
 
   try {
     if (user.value) {

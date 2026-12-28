@@ -15,6 +15,9 @@ const TOOL_LABELS: Record<string, string> = {
   query_profession: '查询职业风险',
   search_articles: '检索站内资讯',
   search_tools: '检索工具库',
+  get_tool: '查询工具详情',
+  recommend_tools: '推荐工具',
+  compare_tools: '对比工具',
   get_my_profile: '读取我的画像',
   calculator: '计算',
   web_search: '联网检索',
@@ -44,6 +47,8 @@ export function formatArgs(args: unknown): string {
 export interface AssistantContext {
   type: string
   id?: string | number
+  /** 工具页上下文专用：工具 slug */
+  slug?: string
   title?: string
   summary?: string
   depth_level?: string
@@ -51,6 +56,14 @@ export interface AssistantContext {
   confidence?: number
   key_points?: string[]
   profession_impacts?: Array<{ profession: string; relevance: number }>
+}
+
+/** 助手回答里提到的工具卡片（steps[].tools，schema 见契约附录 A） */
+export interface AssistantToolCard {
+  slug: string
+  name: string
+  icon?: string
+  description?: string
 }
 
 /** 思考链路的一环：查了什么工具 + 用了什么参数 + 查到了什么。 */
@@ -61,6 +74,8 @@ export interface AssistantStep {
   args_text?: string
   /** 模型给的参数（dict）—— task 那一步的 subagent_type 在这里 */
   args?: Record<string, any>
+  /** 这一步查到的工具卡片（旧消息 / 旧帧没有该键） */
+  tools?: AssistantToolCard[]
   /** 05B：子代理内部的步骤（只有 task 那一步有） */
   children?: AssistantStep[]
 }
@@ -359,14 +374,18 @@ const createAssistant = () => {
         } else if (evt?.type === 'tool_result') {
           // 「查到了什么」—— 只有工具名的话用户看不到推理的依据
           const hit = steps.value.find((s) => s.name === evt.name)
+          const toolCards: AssistantToolCard[] | undefined =
+            Array.isArray(evt.tools) && evt.tools.length ? evt.tools : undefined
           if (hit) {
             hit.summary = evt.summary ?? ''
             if (!hit.args_text && evt.args_text) hit.args_text = evt.args_text
+            if (toolCards) hit.tools = toolCards
           } else if (evt.name) {
             steps.value.push({
               name: evt.name,
               summary: evt.summary ?? '',
-              args_text: evt.args_text || formatArgs(evt.args)
+              args_text: evt.args_text || formatArgs(evt.args),
+              ...(toolCards ? { tools: toolCards } : {})
             })
           }
         } else if (evt?.type === 'done') {

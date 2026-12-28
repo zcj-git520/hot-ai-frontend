@@ -83,6 +83,14 @@ interface ProfessionLike {
     transition_paths?: string[]
     recommended_skills?: string[]
     recommended_tools?: string[]
+    /** 推荐工具卡（≥3，恒存在可 []）；缺省时组件回落旧 recommended_tools 纯文本 */
+    recommended_tool_cards?: Array<{
+      slug: string
+      name: string
+      icon?: string
+      pricing_model?: string
+      reason?: string
+    }>
     related_articles?: number[]
     advice_summary?: string
     /** 早期字段 —— 当前接口不返回这两项，侧栏按 transition_paths → directions → recommendations 顺序兜底 */

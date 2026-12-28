@@ -19,6 +19,13 @@ const sample: Article = {
   original_url: 'https://example.com/article',
 }
 
+// NuxtLink 是 Nuxt 自动导入的组件，vitest 里没有 Nuxt 运行时 —— 用桩件替代
+const nuxtLinkStub = {
+  name: 'NuxtLink',
+  props: ['to'],
+  template: '<a :href="to"><slot /></a>',
+}
+
 describe('ArticleReader', () => {
   beforeEach(() => {
     window.scrollTo = vi.fn()
@@ -69,5 +76,21 @@ describe('ArticleReader', () => {
     const body = wrapper.find('.reader-body')
     expect(body.html()).toContain('<h2>子标题</h2>')
     expect(body.html()).toContain('<strong>粗体</strong>')
+  })
+
+  it('「返回资讯列表」默认指向 /articles', () => {
+    const wrapper = mount(ArticleReader, {
+      props: { article: sample },
+      global: { stubs: { NuxtLink: nuxtLinkStub } },
+    })
+    expect(wrapper.find('.back-link').attributes('href')).toBe('/articles')
+  })
+
+  it('backTo 传了就用它 —— 页码跟着 query 一起带回列表页', () => {
+    const wrapper = mount(ArticleReader, {
+      props: { article: sample, backTo: '/articles?page=3&category=ai' },
+      global: { stubs: { NuxtLink: nuxtLinkStub } },
+    })
+    expect(wrapper.find('.back-link').attributes('href')).toBe('/articles?page=3&category=ai')
   })
 })

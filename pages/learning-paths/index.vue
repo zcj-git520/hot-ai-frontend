@@ -293,8 +293,10 @@ const loadPaths = async () => {
 }
 
 async function loadUserProfession() {
+  // 未登录不请求（否则 401）；登录后失败也只静默降级
+  if (typeof window === 'undefined' || !localStorage.getItem('token')) return
   try {
-    const profile: any = await userApi.getProfile()
+    const profile: any = await userApi.getProfile({ skipAuthRedirect: true })
     const prefs = profile?.data?.preferences || profile?.preferences || {}
     userProfession.value = String(prefs.primary_profession || '').trim()
   } catch (e) {

@@ -48,6 +48,25 @@
             <span class="text-vermillion">·</span>
             <span>共 {{ chapters.length }} 章</span>
           </div>
+
+          <!-- 本路径会用到（只取路径级 tools，不混入章节级） -->
+          <div v-if="pathTools.length" class="mt-7 border-t border-rule-soft pt-5">
+            <div class="path-tools__title">本路径会用到</div>
+            <div class="mt-3 flex flex-wrap gap-2">
+              <NuxtLink
+                v-for="t in pathTools"
+                :key="t.id ?? t.slug"
+                :to="`/tools/${t.slug}`"
+                class="group no-underline-on-hover inline-flex items-center gap-2 border border-rule-soft bg-paper-soft px-3 py-2 transition-colors hover:border-ink"
+              >
+                <span class="text-[15px] leading-none" aria-hidden="true">{{ (t.icon || '').trim() || (t.name || '·').charAt(0) }}</span>
+                <span class="font-serif font-bold text-[13px] text-ink transition-colors group-hover:text-vermillion">
+                  {{ t.name }}
+                </span>
+                <span v-if="t.note" class="font-mono text-[10px] text-ink-mute">{{ t.note }}</span>
+              </NuxtLink>
+            </div>
+          </div>
         </div>
 
         <aside class="lg:col-span-4 lg:border-l lg:border-rule-soft lg:pl-10 space-y-7">
@@ -190,6 +209,7 @@
 </template>
 
 <script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
 import { learningPathApi } from '~/app/lib/api'
 import ContentTypeBadge from '~/app/components/course/ContentTypeBadge.vue'
 import KpiStat from '~/app/components/course/KpiStat.vue'
@@ -243,6 +263,13 @@ const parsedLearningGoals = computed(() => {
   }
 })
 
+// 本路径会用到：只取路径级 tools（chapter_id=0），不混入章节级工具
+const pathTools = computed<any[]>(() => {
+  const raw = learningPath.value?.tools
+  if (!Array.isArray(raw)) return []
+  return raw.filter((t: any) => t && typeof t === 'object' && !!t.slug && !!t.name)
+})
+
 const parsedTargetAudience = computed(() => {
   const audience = learningPath.value?.target_audience
   if (!audience) return []
@@ -275,6 +302,14 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.path-tools__title {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: var(--ink-mute);
+  text-transform: uppercase;
+}
+
 .line-clamp-1 {
   display: -webkit-box;
   -webkit-line-clamp: 1;
