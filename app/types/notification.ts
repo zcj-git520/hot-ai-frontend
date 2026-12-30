@@ -29,6 +29,10 @@ export interface NotificationListResult {
 /** 用户邮件推送偏好 —— users.preferences.email_notifications */
 export interface EmailNotificationSettings {
   system_update: boolean
+  /** 站内通知（新文章）—— 不再发邮件；字段名保留，后端兼容 */
   new_content: boolean
+  /** 旧周报通道 —— 后端 timer 已停用，前端不再提供开关，仅原样回传/不写 */
   weekly_digest: boolean
+  /** 每日汇总 —— 每天 09:00 送达前一天的文章（后端新增字段） */
+  daily_digest: boolean
 }

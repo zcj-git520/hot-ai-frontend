@@ -27,14 +27,14 @@
           <em class="italic not-italic text-vermillion-soft">记录</em>的刊物。
         </h1>
         <p class="mt-8 font-serif text-[16px] leading-[1.95] text-paper-soft/80 text-pretty">
-          每周一上午九点，<br />
-          一份当周 AI 趋势与职业影响的观察记录，<br />
+          每天上午九点，<br />
+          一份前一天 AI 趋势与职业影响的观察记录，<br />
           直接送到你的邮箱。
         </p>
         <ul class="mt-8 space-y-3 text-[15px] text-paper-soft/85 font-serif">
-          <li class="flex gap-3"><span class="text-vermillion-soft font-serif font-black">§</span>追踪本周三十余条 AI 重要进展</li>
+          <li class="flex gap-3"><span class="text-vermillion-soft font-serif font-black">§</span>追踪前一天新收录的 AI 重要进展</li>
           <li class="flex gap-3"><span class="text-vermillion-soft font-serif font-black">§</span>解读对十二个职业的具体影响</li>
-          <li class="flex gap-3"><span class="text-vermillion-soft font-serif font-black">§</span>一份本周可执行的学习建议</li>
+          <li class="flex gap-3"><span class="text-vermillion-soft font-serif font-black">§</span>一份当天可执行的学习建议</li>
         </ul>
       </div>
 

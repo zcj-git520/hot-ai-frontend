@@ -130,12 +130,12 @@ describe('报头 · 订阅入口', () => {
     expect(narrow.attributes('href')).toBe('/profile#push-settings')
   })
 
-  it('已登录：走马灯「订阅周报 · 每周一 09:00 送达」可点，指向同一区块', async () => {
+  it('已登录：走马灯「订阅每日汇总 · 每天 09:00 送达」可点，指向同一区块', async () => {
     const wrapper = await mountLayout(true)
     const ticker = wrapper.find('[data-testid="subscribe-ticker-link"]')
 
     expect(ticker.exists()).toBe(true)
-    expect(ticker.text()).toContain('订阅周报 · 每周一 09:00 送达')
+    expect(ticker.text()).toContain('订阅每日汇总 · 每天 09:00 送达')
     expect(ticker.attributes('href')).toBe('/profile#push-settings')
   })
 
@@ -145,6 +145,6 @@ describe('报头 · 订阅入口', () => {
     expect(wrapper.find('[data-testid="subscribe-entry"]').attributes('href')).toBe('/register')
     expect(wrapper.find('[data-testid="subscribe-entry-narrow"]').attributes('href')).toBe('/register')
     expect(wrapper.find('[data-testid="subscribe-ticker-link"]').exists()).toBe(false)
-    expect(wrapper.text()).toContain('订阅周报 · 每周一 09:00 送达')
+    expect(wrapper.text()).toContain('订阅每日汇总 · 每天 09:00 送达')
   })
 })

@@ -69,6 +69,8 @@ export interface UserProfile {
       system_update: boolean
       new_content: boolean
       weekly_digest: boolean
+      /** 每日汇总（每天 09:00 送达前一天的文章）—— 后端新增字段 */
+      daily_digest?: boolean
     }
   }
 }

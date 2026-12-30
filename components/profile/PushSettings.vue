@@ -14,15 +14,14 @@
     </div>
 
     <div class="space-y-6">
-      <!-- 新文章邮件推送 -->
+      <!-- 站内通知（新文章） -->
       <div class="flex items-start justify-between gap-6">
         <div class="min-w-0">
           <label for="push-new-content" class="font-serif font-bold text-[15px] text-ink cursor-pointer">
-            新文章邮件推送
+            站内通知（新文章）
           </label>
           <p class="mt-1 font-serif text-[13px] leading-[1.75] text-ink-mute">
-            有新文章入库时，发一封邮件到你的信箱。
-            <span class="text-ink-faint">{{ userEmail || '（登录邮箱）' }}</span>
+            收到新文章时在站内铃铛提醒，不发邮件。
           </p>
         </div>
 
@@ -42,37 +41,37 @@
         </button>
       </div>
 
-      <!-- 每周一周报 -->
+      <!-- 每日汇总 -->
       <div class="flex items-start justify-between gap-6">
         <div class="min-w-0">
-          <label for="push-weekly-digest" class="font-serif font-bold text-[15px] text-ink cursor-pointer">
-            每周一周报 · 每周一 09:00 送达
+          <label for="push-daily-digest" class="font-serif font-bold text-[15px] text-ink cursor-pointer">
+            每日汇总 · 每天 09:00 送达
           </label>
           <p class="mt-1 font-serif text-[13px] leading-[1.75] text-ink-mute">
-            每周一早上，把上周新收录的文章汇总成一封周报寄给你。
+            每天早上，把前一天新收录的文章汇总成一封邮件寄给你。
             <span class="text-ink-faint">{{ userEmail || '（登录邮箱）' }}</span>
           </p>
         </div>
 
         <button
-          id="push-weekly-digest"
+          id="push-daily-digest"
           type="button"
           role="switch"
-          :aria-checked="settings.weekly_digest"
+          :aria-checked="settings.daily_digest"
           :disabled="saving"
           class="push-switch shrink-0 mt-1"
-          :class="{ 'is-on': settings.weekly_digest, 'is-disabled': saving }"
-          data-testid="push-weekly-digest-switch"
-          @click="toggle('weekly_digest')"
+          :class="{ 'is-on': settings.daily_digest, 'is-disabled': saving }"
+          data-testid="push-daily-digest-switch"
+          @click="toggle('daily_digest')"
         >
           <span class="push-switch__knob" aria-hidden="true"></span>
-          <span class="push-switch__label">{{ settings.weekly_digest ? '已开启' : '未开启' }}</span>
+          <span class="push-switch__label">{{ settings.daily_digest ? '已开启' : '未开启' }}</span>
         </button>
       </div>
 
       <p v-if="saveError" class="font-serif text-[13px] text-vermillion">{{ saveError }}</p>
       <p class="font-serif text-[12.5px] text-ink-faint">
-        站内通知（右上角铃铛）随时可看，不受邮件开关影响。
+        站内通知（右上角铃铛）随时可看；邮件每天最多一封，就是上面这份每日汇总。
       </p>
     </div>
   </section>
@@ -90,9 +89,22 @@ import { buildEmailNotificationPayload } from '~/app/lib/emailNotificationState'
  *
  * 复用已有偏好字段 `users.preferences.email_notifications`（GET/PUT /api/user/profile、/api/user/preferences）。
  * 后端 `UpdateUserPreferences` 对 `email_notifications` 是**逐字段合并**
- * （internal/service/user_service.go）：三个字段都是 `*bool`，**只有显式传了的字段才写库，缺席 = 不修改**。
- * ⇒ 前端整块提交三个字段（被切换的那个取新值，其余两个原样回传）是**兼容写法**：
- *    对「逐字段合并」与旧的「整体赋值」两种后端语义都成立，不会再出现「缺字段被覆盖成 false」。
+ * （hot-ai-backend/internal/service/user_service.go：请求结构 `EmailNotificationUpdate`，
+ *  字段都是 `*bool`，`nil` = 本次不修改、非 nil = 显式改成该值）：
+ * **只有显式传了的字段才写库，缺席 = 不修改**。
+ *
+ * 当前通道（后端 12-30 改造后）：
+ * - `daily_digest`（每日汇总）：每天 09:00 送达前一天的文章 —— **每天最多一封**。
+ * - `new_content`：改成**只管站内通知**（铃铛提醒），不再发邮件；字段名保留，后端兼容。
+ * - `system_update`：原样回传。
+ * - `weekly_digest`：周报 timer 已停用，前端**不再提供开关**。
+ *   ⇒ 读取时兼容：`daily_digest` 缺失就回退读 `weekly_digest`（存量用户不被静默关掉）。
+ *   ⇒ 写入时：`weekly_digest` 原值若为 true 就原样回传，若为 false 就**干脆缺席** ——
+ *     绝不能显式写 `false`，否则会触发后端「显式 false → 写退订记录」的联动，
+ *     凭空给用户记一条退订。
+ *
+ * 纯函数见 `app/lib/emailNotificationState.ts` —— 那是后端逐字段合并语义的**本地镜像**，
+ * 用于前端侧防回归断言（单测见 `tests/unit/emailNotificationState.test.ts`）。
  */
 const { toastSuccess, toastError } = useToast()
 
@@ -101,17 +113,18 @@ const loadError = ref('')
 const saveError = ref('')
 const userEmail = ref('')
 
-/** 三个开关的当前值（展示两个 + system_update 原样回传） */
+/** 开关的当前值（展示两个 + system_update / weekly_digest 原样回传） */
 const settings = ref<EmailNotificationSettings>({
   system_update: false,
   new_content: false,
   weekly_digest: false,
+  daily_digest: false,
 })
 
 /** 展示用的标题（toast 文案） */
-const SWITCH_LABEL: Record<'new_content' | 'weekly_digest', string> = {
-  new_content: '新文章邮件推送',
-  weekly_digest: '每周一周报',
+const SWITCH_LABEL: Record<'new_content' | 'daily_digest', string> = {
+  new_content: '站内通知（新文章）',
+  daily_digest: '每日汇总',
 }
 
 const readSettings = (prefs: any): EmailNotificationSettings => {
@@ -119,7 +132,10 @@ const readSettings = (prefs: any): EmailNotificationSettings => {
   return {
     system_update: raw.system_update === true,
     new_content: raw.new_content === true,
+    // 周报通道已停用，但原值要留着原样回传
     weekly_digest: raw.weekly_digest === true,
+    // 读兼容：daily_digest 缺失时回退读 weekly_digest（存量用户不能被静默关掉）
+    daily_digest: Boolean(raw.daily_digest ?? raw.weekly_digest ?? false),
   }
 }
 
@@ -135,7 +151,7 @@ onMounted(async () => {
   }
 })
 
-const toggle = async (key: 'new_content' | 'weekly_digest') => {
+const toggle = async (key: 'new_content' | 'daily_digest') => {
   if (saving.value) return
   const next = !settings.value[key]
   saving.value = true
@@ -146,8 +162,10 @@ const toggle = async (key: 'new_content' | 'weekly_digest') => {
   settings.value = { ...prev, [key]: next }
 
   try {
-    // 整块提交三个字段 —— 后端是逐字段合并（缺席 = 不修改），
+    // 整块提交在用通道 —— 后端是逐字段合并（缺席 = 不修改），
     // 整块提交对合并与旧的整体赋值都成立，属于兼容写法。
+    // weekly_digest 由 buildEmailNotificationPayload 处理：原值为 true 才回传，
+    // 否则缺席 —— 绝不显式写 false，避免触发后端的退订联动。
     await userApi.updatePreferences({
       email_notifications: buildEmailNotificationPayload(prev, key, next),
     })

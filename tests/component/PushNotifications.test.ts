@@ -192,7 +192,14 @@ describe('推送订阅 · 账户页开关', () => {
     expect(wrapper.find('[data-testid="push-new-content-switch"]').attributes('aria-checked')).toBe('true')
   })
 
-  it('打开开关：整块提交三个字段（后端逐字段合并，整块提交是兼容写法）', async () => {
+  it('「新文章」开关是站内通知语义（不发邮件），标题已改', async () => {
+    const wrapper = await mountPushSettings()
+    expect(wrapper.text()).toContain('站内通知（新文章）')
+    expect(wrapper.text()).toContain('收到新文章时在站内铃铛提醒，不发邮件')
+    expect(wrapper.text()).not.toContain('新文章邮件推送')
+  })
+
+  it('打开开关：整块提交在用通道（后端逐字段合并，整块提交是兼容写法）', async () => {
     const wrapper = await mountPushSettings()
     await wrapper.find('[data-testid="push-new-content-switch"]').trigger('click')
     await flushPromises()
@@ -201,7 +208,7 @@ describe('推送订阅 · 账户页开关', () => {
       email_notifications: {
         system_update: true,
         new_content: true,
-        weekly_digest: false,
+        daily_digest: false,
       },
     })
   })
@@ -219,6 +226,9 @@ describe('推送订阅 · 账户页开关', () => {
       email_notifications: {
         system_update: false,
         new_content: false,
+        // daily_digest 缺失 → 回退读 weekly_digest（存量用户不被静默关掉）
+        daily_digest: true,
+        // weekly_digest 原值是 true → 原样回传，绝不写成 false
         weekly_digest: true,
       },
     })
@@ -234,72 +244,90 @@ describe('推送订阅 · 账户页开关', () => {
     expect(wrapper.find('[data-testid="push-new-content-switch"]').attributes('aria-checked')).toBe('false')
   })
 
-  it('周报开关已展示，标题带「每周一 09:00 送达」', async () => {
+  it('每日汇总开关已展示，标题带「每天 09:00 送达」，绑定 daily_digest', async () => {
     const wrapper = await mountPushSettings()
-    expect(wrapper.find('[data-testid="push-weekly-digest-switch"]').exists()).toBe(true)
-    expect(wrapper.text()).toContain('每周一周报')
-    expect(wrapper.text()).toContain('每周一 09:00 送达')
+    expect(wrapper.find('[data-testid="push-daily-digest-switch"]').exists()).toBe(true)
+    expect(wrapper.text()).toContain('每日汇总')
+    expect(wrapper.text()).toContain('每天 09:00 送达')
+    expect(wrapper.text()).not.toContain('每周一 09:00 送达')
+    // 旧周报开关不再出现
+    expect(wrapper.find('[data-testid="push-weekly-digest-switch"]').exists()).toBe(false)
   })
 
-  it('周报开关默认「未开启」，后端返回 true 时为「已开启」', async () => {
+  it('每日汇总开关默认「未开启」，后端 daily_digest=true 时为「已开启」', async () => {
     const wrapper = await mountPushSettings()
-    expect(wrapper.find('[data-testid="push-weekly-digest-switch"]').text()).toContain('未开启')
-    expect(wrapper.find('[data-testid="push-weekly-digest-switch"]').attributes('aria-checked')).toBe('false')
+    expect(wrapper.find('[data-testid="push-daily-digest-switch"]').text()).toContain('未开启')
+    expect(wrapper.find('[data-testid="push-daily-digest-switch"]').attributes('aria-checked')).toBe('false')
 
+    mocks.getProfile.mockResolvedValue({
+      email: 'qa@example.com',
+      preferences: {
+        email_notifications: { system_update: false, new_content: false, weekly_digest: false, daily_digest: true },
+      },
+    })
+    const wrapper2 = await mountPushSettings()
+    expect(wrapper2.find('[data-testid="push-daily-digest-switch"]').attributes('aria-checked')).toBe('true')
+  })
+
+  it('读兼容：库里只有 weekly_digest=true 时，daily_digest 开关显示为开启', async () => {
     mocks.getProfile.mockResolvedValue({
       email: 'qa@example.com',
       preferences: { email_notifications: { system_update: false, new_content: false, weekly_digest: true } },
     })
-    const wrapper2 = await mountPushSettings()
-    expect(wrapper2.find('[data-testid="push-weekly-digest-switch"]').attributes('aria-checked')).toBe('true')
+    const wrapper = await mountPushSettings()
+    expect(wrapper.find('[data-testid="push-daily-digest-switch"]').attributes('aria-checked')).toBe('true')
   })
 
-  it('开周报开关：整块提交三个字段，weekly_digest 变 true，另外两个不动', async () => {
+  it('开每日汇总：payload 带 daily_digest，且不把 weekly_digest 写成 false', async () => {
     mocks.getProfile.mockResolvedValue({
       email: 'qa@example.com',
       preferences: { email_notifications: { system_update: true, new_content: true, weekly_digest: false } },
     })
     const wrapper = await mountPushSettings()
-    await wrapper.find('[data-testid="push-weekly-digest-switch"]').trigger('click')
+    await wrapper.find('[data-testid="push-daily-digest-switch"]').trigger('click')
     await flushPromises()
 
-    expect(mocks.updatePreferences).toHaveBeenCalledWith({
-      email_notifications: {
-        system_update: true,
-        new_content: true,
-        weekly_digest: true,
-      },
-    })
+    expect(mocks.updatePreferences).toHaveBeenCalledTimes(1)
+    const payload = (mocks.updatePreferences.mock.calls[0][0] as any).email_notifications
+
+    expect(payload.daily_digest).toBe(true)
+    expect(payload.system_update).toBe(true)
+    expect(payload.new_content).toBe(true)
+    // weekly_digest 原值是 false —— 绝不能显式写 false（会触发后端退订联动）
+    expect(payload.weekly_digest).not.toBe(false)
+    expect(payload.weekly_digest).toBeUndefined()
   })
 
-  it('关周报开关：weekly_digest 变 false，new_content 不受影响', async () => {
+  it('关每日汇总：daily_digest 变 false，new_content 不受影响', async () => {
     mocks.getProfile.mockResolvedValue({
       email: 'qa@example.com',
-      preferences: { email_notifications: { system_update: false, new_content: true, weekly_digest: true } },
+      preferences: {
+        email_notifications: { system_update: false, new_content: true, weekly_digest: false, daily_digest: true },
+      },
     })
     const wrapper = await mountPushSettings()
-    await wrapper.find('[data-testid="push-weekly-digest-switch"]').trigger('click')
+    await wrapper.find('[data-testid="push-daily-digest-switch"]').trigger('click')
     await flushPromises()
 
     expect(mocks.updatePreferences).toHaveBeenCalledWith({
       email_notifications: {
         system_update: false,
         new_content: true,
-        weekly_digest: false,
+        daily_digest: false,
       },
     })
   })
 
-  it('两个开关互不干扰：切周报不会把 new_content 改掉', async () => {
+  it('两个开关互不干扰：切每日汇总不会把 new_content 改掉', async () => {
     mocks.getProfile.mockResolvedValue({
       email: 'qa@example.com',
       preferences: { email_notifications: { system_update: false, new_content: true, weekly_digest: false } },
     })
     const wrapper = await mountPushSettings()
-    await wrapper.find('[data-testid="push-weekly-digest-switch"]').trigger('click')
+    await wrapper.find('[data-testid="push-daily-digest-switch"]').trigger('click')
     await flushPromises()
 
     expect(wrapper.find('[data-testid="push-new-content-switch"]').attributes('aria-checked')).toBe('true')
-    expect(wrapper.find('[data-testid="push-weekly-digest-switch"]').attributes('aria-checked')).toBe('true')
+    expect(wrapper.find('[data-testid="push-daily-digest-switch"]').attributes('aria-checked')).toBe('true')
   })
 })
