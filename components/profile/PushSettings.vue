@@ -83,14 +83,16 @@ import { onMounted, ref } from 'vue'
 import { userApi } from '~/app/lib/api'
 import { useToast } from '~/composables/useToast'
 import type { EmailNotificationSettings } from '~/app/types/notification'
+import { buildEmailNotificationPayload } from '~/app/lib/emailNotificationState'
 
 /**
  * 账户页「推送订阅」开关。
  *
  * 复用已有偏好字段 `users.preferences.email_notifications`（GET/PUT /api/user/profile、/api/user/preferences）。
- * ⚠️ 后端 `UpdateUserPreferences` 对 `email_notifications` 是**整体赋值**
- *    （internal/service/user_service.go:148-150），只提交一个字段会把另外两个覆盖成 false。
- *    ⇒ 前端必须整块提交三个字段：被切换的那个取新值，其余两个原样回传。
+ * 后端 `UpdateUserPreferences` 对 `email_notifications` 是**逐字段合并**
+ * （internal/service/user_service.go）：三个字段都是 `*bool`，**只有显式传了的字段才写库，缺席 = 不修改**。
+ * ⇒ 前端整块提交三个字段（被切换的那个取新值，其余两个原样回传）是**兼容写法**：
+ *    对「逐字段合并」与旧的「整体赋值」两种后端语义都成立，不会再出现「缺字段被覆盖成 false」。
  */
 const { toastSuccess, toastError } = useToast()
 
@@ -144,13 +146,10 @@ const toggle = async (key: 'new_content' | 'weekly_digest') => {
   settings.value = { ...prev, [key]: next }
 
   try {
-    // ⚠️ 整块提交三个字段（后端是整体赋值，缺字段会被覆盖成 false）
+    // 整块提交三个字段 —— 后端是逐字段合并（缺席 = 不修改），
+    // 整块提交对合并与旧的整体赋值都成立，属于兼容写法。
     await userApi.updatePreferences({
-      email_notifications: {
-        system_update: prev.system_update,
-        new_content: key === 'new_content' ? next : prev.new_content,
-        weekly_digest: key === 'weekly_digest' ? next : prev.weekly_digest,
-      },
+      email_notifications: buildEmailNotificationPayload(prev, key, next),
     })
     toastSuccess(`${next ? '已开启' : '已关闭'}${SWITCH_LABEL[key]}`)
   } catch (e: any) {

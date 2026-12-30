@@ -192,7 +192,7 @@ describe('推送订阅 · 账户页开关', () => {
     expect(wrapper.find('[data-testid="push-new-content-switch"]').attributes('aria-checked')).toBe('true')
   })
 
-  it('打开开关：整块提交三个字段（后端是整体赋值，只提交一个会覆盖另外两个）', async () => {
+  it('打开开关：整块提交三个字段（后端逐字段合并，整块提交是兼容写法）', async () => {
     const wrapper = await mountPushSettings()
     await wrapper.find('[data-testid="push-new-content-switch"]').trigger('click')
     await flushPromises()
