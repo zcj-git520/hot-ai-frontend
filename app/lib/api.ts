@@ -388,6 +388,37 @@ export const userApi = {
   },
 }
 
+// ============================================================
+// 站内通知 API —— 文章推送 Phase 3
+// 契约见 hotAI/docs/article-push-plan.md §4.4
+//   GET  /api/notifications?page=&page_size=&unread_only=  → {total,page,page_size,items[]}
+//   GET  /api/notifications/unread-count                  → {count}
+//   POST /api/notifications/:id/read                      → {success:true}
+//   POST /api/notifications/read-all                      → {updated:N}
+// ⚠️ 生产 nginx 需要新增 `/api/notifications/` 的 location（未列出的 /api 前缀会落到前端兜底路由）。
+export const notificationApi = {
+  /** 通知列表（分页）。unread_only=true 时只返回未读 */
+  getList(params?: { page?: number; pageSize?: number; unreadOnly?: boolean }) {
+    const p: any = {}
+    if (params?.page !== undefined) p.page = params.page
+    if (params?.pageSize !== undefined) p.page_size = params.pageSize
+    if (params?.unreadOnly !== undefined) p.unread_only = params.unreadOnly
+    return apiClient.get('/api/notifications', { params: p })
+  },
+  /** 未读数（红点角标） */
+  getUnreadCount() {
+    return apiClient.get('/api/notifications/unread-count')
+  },
+  /** 标记单条已读 */
+  markRead(id: string | number) {
+    return apiClient.post(`/api/notifications/${encodeURIComponent(String(id))}/read`)
+  },
+  /** 全部标记已读 */
+  markAllRead() {
+    return apiClient.post('/api/notifications/read-all')
+  },
+}
+
 // Admin API client - 不带 token 认证
 const adminApiClient = axios.create({
   baseURL: '/api/admin',

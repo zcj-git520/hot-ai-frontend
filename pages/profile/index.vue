@@ -146,10 +146,15 @@
 
         <hr class="rule" />
 
+        <!-- 推送订阅（邮件推送开关） -->
+        <PushSettings />
+
+        <hr class="rule" />
+
         <!-- 修改密码 -->
         <section id="password" class="pt-2">
           <div class="flex items-center gap-3 mb-6">
-            <span class="font-serif font-black text-seal text-[1.4rem] leading-none tracking-[0.04em]">肆</span>
+            <span class="font-serif font-black text-seal text-[1.4rem] leading-none tracking-[0.04em]">伍</span>
             <h3 class="font-serif font-bold text-[18px] tracking-[0.06em]">更 改 密 码</h3>
           </div>
 
@@ -202,12 +207,14 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { toolApi, userApi } from '~/app/lib/api'
+import { scrollToHashTarget } from '~/app/lib/hashScroll'
 import { useAuth } from '~/composables/useAuth'
 import { useToast } from '~/composables/useToast'
 import MyDossier from '~/components/profile/MyDossier.vue'
 import MyToolbox from '~/components/profile/MyToolbox.vue'
+import PushSettings from '~/components/profile/PushSettings.vue'
 import { joinFavoriteTools, type ToolboxItem } from '~/app/lib/toolFavoritesView'
 
 definePageMeta({
@@ -217,6 +224,29 @@ definePageMeta({
 
 const { user, token, logout, restoreAuth } = useAuth()
 const { toastSuccess, toastError, toastInfo } = useToast()
+
+/**
+ * 报头「订阅」入口 → /profile#push-settings
+ *
+ * Nuxt 默认的 scrollBehavior 在 hash 目标还没渲染出来时就找不到元素
+ * （这里的「推送订阅」区块要等 profile 拉完才渲染），滚动会落空。
+ * 所以自己补一次滚动（找不到元素就重试，见 app/lib/hashScroll.ts）。
+ */
+const onHashChange = () => {
+  if (typeof window === 'undefined') return
+  if (window.location.hash === '#push-settings') {
+    scrollToHashTarget('push-settings')
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('hashchange', onHashChange)
+  onHashChange()
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('hashchange', onHashChange)
+})
 
 const loading = ref(false)
 const submitting = ref(false)

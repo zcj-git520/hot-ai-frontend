@@ -15,6 +15,16 @@
           </span>
           <span class="hidden sm:inline">第 {{ edition }} 期 · 总第 {{ totalIssue }} 号</span>
           <span class="hidden md:inline">{{ weatherCopy }}</span>
+          <!-- 窄屏（md 以下）报头右侧没有用户区：铃铛 + 订阅入口，保证移动端也能进通知/订阅 -->
+          <span class="md:hidden flex items-center gap-3">
+            <NuxtLink
+              :to="isAuthenticated ? SUBSCRIBE_TARGET : REGISTER_TARGET"
+              class="underline-draw"
+              data-testid="subscribe-entry-narrow"
+              @click="onSubscribeClick"
+            >订阅</NuxtLink>
+            <NotificationBell v-if="isAuthenticated" />
+          </span>
         </div>
       </div>
 
@@ -43,13 +53,22 @@
               <button type="button" class="seal-square seal-square--outline" @click="toggle">
                 问 AI
               </button>
-              <NuxtLink to="/register" class="seal-square seal-square--tilt-r">订阅</NuxtLink>
+              <NuxtLink :to="REGISTER_TARGET" class="seal-square seal-square--tilt-r" data-testid="subscribe-entry">订阅</NuxtLink>
             </div>
 
             <div v-else class="flex items-center gap-3">
               <button type="button" class="seal-square seal-square--outline" @click="toggle">
                 问 AI
               </button>
+              <!-- 已登录也要有订阅入口：直接落到账户页「推送订阅」区块 -->
+              <NuxtLink
+                :to="SUBSCRIBE_TARGET"
+                class="seal-square seal-square--tilt-r"
+                data-testid="subscribe-entry"
+                @click="onSubscribeClick"
+              >订阅</NuxtLink>
+              <!-- 站内通知铃铛 + 未读红点 -->
+              <NotificationBell />
               <NuxtLink to="/profile" class="flex items-center gap-2.5 group">
                 <span class="w-9 h-9 flex items-center justify-center border-2 border-ink text-ink font-serif font-black text-[15px] tracking-[0.04em] group-hover:border-vermillion group-hover:text-vermillion transition-colors">
                   {{ userInitial }}
@@ -100,7 +119,15 @@
           <span class="seal-round" style="width:1.7rem; height:1.7rem; font-size:9px;">本期</span>
           <span class="flex-1 overflow-hidden whitespace-nowrap">
             <span v-for="(t, i) in tickerItems" :key="i" class="inline-block px-6 whitespace-nowrap">
-              <span class="text-vermillion">●</span> {{ t }}
+              <span class="text-vermillion">●</span>
+              <NuxtLink
+                v-if="t.to"
+                :to="t.to"
+                class="underline-draw hover:text-vermillion"
+                data-testid="subscribe-ticker-link"
+                @click="onSubscribeClick"
+              >{{ t.text }}</NuxtLink>
+              <template v-else>{{ t.text }}</template>
             </span>
           </span>
         </div>
@@ -214,12 +241,25 @@
 </template>
 
 <script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import AssistantLauncher from '~/components/layout/AssistantLauncher.vue'
 import AssistantDrawer from '~/components/assistant/AssistantDrawer.vue'
 import { useAssistant } from '~/composables/useAssistant'
+import NotificationBell from '~/components/notification/NotificationBell.vue'
+import { useNotifications } from '~/composables/useNotifications'
+import { scrollToHashTarget } from '~/app/lib/hashScroll'
+
+/** 游客态订阅入口 —— 注册页 */
+const REGISTER_TARGET = '/register'
+/** 已登录态订阅入口 —— 账户页「推送订阅」区块 */
+const SUBSCRIBE_TARGET = '/profile#push-settings'
 
 const { user, token, isAuthenticated, logout, restoreAuth } = useAuth()
 const route = useRouter().currentRoute
+
+// 站内通知未读数（铃铛红点）—— 登录后每 60s 轮询一次
+const { startPolling, stopPolling, reset: resetNotifications } = useNotifications()
 
 // 助手状态 —— 在顶层解构成 ref，模板里直接用。
 // ⚠ 不能写 `const assistant = useAssistant()` 然后模板写 assistant.open ——
@@ -230,6 +270,24 @@ const { open, messages, streaming, streamingText, steps, error, conversations, v
 
 onMounted(() => {
   restoreAuth()
+  // 登录后才拉未读数；未登录时不发请求（避免 401 把访客踢去登录页）
+  if (isAuthenticated.value) {
+    startPolling()
+  }
+})
+
+onBeforeUnmount(() => {
+  stopPolling()
+})
+
+// 登录态变化：登录 → 开始轮询；登出 → 停轮询并清空本地未读态
+watch(isAuthenticated, (now) => {
+  if (now) {
+    startPolling()
+  } else {
+    stopPolling()
+    resetNotifications()
+  }
 })
 
 // 全刊累计资讯数 — 跟 /articles 页面 header 同源，避免对不上
@@ -295,17 +353,31 @@ const juanItems = [
 ]
 
 const tickerItems = computed(() => [
-  `本年累计追踪 AI 资讯 ${articleTotalDisplay.value} 条`,
-  '职业风险指数基准日 · 2026.06.17',
-  '本周新增 12 个学习路径章节',
-  '「客服」职业风险 92 · 历史高位',
-  '「设计师」职业风险 78 · 持续上升',
-  '订阅周报 · 每周一 09:00 送达',
-  '数据更新于 17:00 GMT+8',
+  { text: `本年累计追踪 AI 资讯 ${articleTotalDisplay.value} 条` },
+  { text: '职业风险指数基准日 · 2026.06.17' },
+  { text: '本周新增 12 个学习路径章节' },
+  { text: '「客服」职业风险 92 · 历史高位' },
+  { text: '「设计师」职业风险 78 · 持续上升' },
+  // 已登录：点「订阅周报」直接落到账户页的推送订阅区块；游客保持纯文本
+  {
+    text: '订阅周报 · 每周一 09:00 送达',
+    to: isAuthenticated.value ? SUBSCRIBE_TARGET : undefined,
+  },
+  { text: '数据更新于 17:00 GMT+8' },
 ])
 
 const isActiveRoute = (path: string) => {
   return route.value.path === path || route.value.path.startsWith(path + '/')
+}
+
+/**
+ * 已经站在 /profile 上时，vue-router 会把「重复导航」直接丢掉 —— 既不跳页也不滚。
+ * 这时候手动把「推送订阅」区块滚进视口。
+ */
+const onSubscribeClick = () => {
+  if (route.value.path === '/profile') {
+    scrollToHashTarget('push-settings')
+  }
 }
 
 const handleLogout = async () => {
